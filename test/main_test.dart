@@ -10,7 +10,8 @@ void main() {
   ) async {
     addTearDown(getIt.reset);
     await app.main();
-    await tester.pump();
+    // The database puts off opening with a timer of no length.
+    await tester.pump(Duration.zero);
     expect(find.byType(DiyaApp), findsOneWidget);
 
     final licensed = await tester.runAsync(
