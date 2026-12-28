@@ -1,0 +1,40 @@
+import 'package:diya/core/time/app_date.dart';
+import 'package:equatable/equatable.dart';
+
+/// Where the journey stands on a given date.
+class JourneyStatus extends Equatable {
+  const new({
+    required this.position,
+    required this.calendarDay,
+    required this.drift,
+    required this.isResting,
+    required this.isComplete,
+    required this.finishDate,
+  });
+
+  /// The plan day to show.
+  final int position;
+
+  /// The plan day the calendar has reached.
+  final int calendarDay;
+
+  /// Days behind the calendar, negative when ahead of it.
+  final int drift;
+
+  /// The day at [position] is closed and the next one has not opened.
+  final bool isResting;
+
+  final bool isComplete;
+
+  final AppDate finishDate;
+
+  @override
+  List<Object?> get props => [
+    position,
+    calendarDay,
+    drift,
+    isResting,
+    isComplete,
+    finishDate,
+  ];
+}
