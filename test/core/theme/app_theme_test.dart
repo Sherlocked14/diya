@@ -54,8 +54,8 @@ void main() {
     });
 
     test('each prahar has the colours of the design', () {
-      // Three differ a little from the first design, so the raga can be read: Lalit's
-      // lower sky, and Yaman's ink and lower sky.
+      // Three differ a little from the first design, so the raga can be read:
+      // Lalit's lower sky, and Yaman's ink and lower sky.
       // Wall, ink, sky from top to bottom, sun, then hills from the farthest.
       const design = {
         Prahar.malkauns: [
