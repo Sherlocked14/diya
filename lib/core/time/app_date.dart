@@ -10,10 +10,14 @@ final class AppDate extends Equatable {
     return local.hour < _newDayHour ? date.addDays(-1) : date;
   }
 
-  /// Reads a date written by [iso].
+  /// Reads a date written by [iso], and throws a [FormatException] for
+  /// anything else.
   factory parse(String iso) {
     final parsed = DateTime.parse(iso);
-    return AppDate(parsed.year, parsed.month, parsed.day);
+    final date = AppDate(parsed.year, parsed.month, parsed.day);
+    // DateTime.parse turns 30 February into 2 March instead of refusing it.
+    if (date.iso != iso) throw FormatException('Not a date', iso);
+    return date;
   }
 
   static const _newDayHour = 4;

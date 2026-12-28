@@ -20,6 +20,15 @@ void main() {
         const AppDate(2026, 12, 31),
       );
     });
+
+    // Clocks go from 1 am to 2 am that morning in London, so "four hours
+    // earlier" would land on the day before. CI runs in that time zone.
+    test('is right on the morning the clocks go forward', () {
+      expect(
+        AppDate.of(DateTime(2027, 3, 28, 4, 30)),
+        const AppDate(2027, 3, 28),
+      );
+    });
   });
 
   group('counting days', () {
@@ -101,5 +110,19 @@ void main() {
         const AppDate(2026, 12, 31),
       );
     });
+
+    for (final text in [
+      '2027-13-01',
+      '2027-02-30',
+      '2027-00-10',
+      '2027-1-5',
+      '2027-01-05T23:30:00-10:00',
+      'yesterday',
+      '',
+    ]) {
+      test('refuses "$text"', () {
+        expect(() => AppDate.parse(text), throwsFormatException);
+      });
+    }
   });
 }

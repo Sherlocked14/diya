@@ -65,6 +65,38 @@ void main() {
     expect(s.finishDate, const AppDate(2027, 1, 20));
   });
 
+  test('Day 23 is open, not finished, until it is closed', () {
+    final closed = {for (var d = 4; d <= 22; d++) d: d - 3};
+    final s = status(closed, today: 20);
+
+    expect(s.position, 23);
+    expect(s.isComplete, isFalse);
+    expect(s.drift, 0);
+    expect(s.finishDate, const AppDate(2027, 1, 20));
+  });
+
+  test('finishing late stays late', () {
+    final closed = {for (var d = 4; d <= 23; d++) d: 22};
+    final s = status(closed, today: 28);
+
+    expect(s.drift, 2);
+    expect(s.finishDate, const AppDate(2027, 1, 22));
+  });
+
+  test('closing a day that was begun early rests again', () {
+    final s = status({4: 1, 5: 1}, today: 1, begun: {5});
+
+    expect(s.position, 5);
+    expect(s.isResting, isTrue);
+  });
+
+  test('a day left open is never skipped', () {
+    final s = status({4: 1, 6: 1}, today: 2);
+
+    expect(s.position, 5);
+    expect(s.isResting, isFalse);
+  });
+
   test('the same facts give an equal status', () {
     expect(status({4: 1}, today: 1), status({4: 1}, today: 1));
   });
