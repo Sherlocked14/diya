@@ -8,6 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/database.dart';
 
+/// Each of these would stop the journey from loading if it were stored.
+const _badDates = ['', 'soon', '2027-02-30', '2027-13-01', '2027-1-5'];
+const _badMoments = ['', 'soon', '2027-13-01T10:00:00', '10:00'];
+
 void main() {
   late AppDatabase db;
 
@@ -47,6 +51,8 @@ void main() {
       _goal('   '),
       _goal('x' * 61),
       _goal('x', repeat: 'weekly'),
+      for (final date in _badDates) ..._insertsOfDate(date),
+      for (final moment in _badMoments) ..._insertsOfMoment(moment),
     ]) {
       test(sql, () => expectLater(run(sql), throwsCheckFailure));
     }
@@ -228,3 +234,24 @@ String _dayLog({int day = 8, int hours = 8, String line = 'Done'}) =>
 String _goal(String text, {String repeat = 'daily'}) =>
     'INSERT INTO goals (text, repeat, created_on) '
     "VALUES ('$text', '$repeat', '2027-01-01')";
+
+List<String> _insertsOfDate(String date) {
+  const log = 'INSERT INTO day_logs (day, hours, line, closed_on)';
+  const goal = 'INSERT INTO goals (text, repeat, created_on, removed_on)';
+  return [
+    "INSERT INTO journey VALUES (1, '$date', 4)",
+    "$log VALUES (4, 8, '', '$date')",
+    "$goal VALUES ('x', 'daily', '$date', NULL)",
+    "$goal VALUES ('x', 'daily', '2027-01-01', '$date')",
+    "INSERT INTO goal_ticks VALUES (1, '$date')",
+  ];
+}
+
+List<String> _insertsOfMoment(String moment) {
+  const log = 'INSERT INTO day_logs (day, hours, line, closed_at)';
+  return [
+    "INSERT INTO lit_targets VALUES (4, 'a', '$moment')",
+    "INSERT INTO read_items VALUES (4, 'a', '$moment')",
+    "$log VALUES (4, 8, '', '$moment')",
+  ];
+}

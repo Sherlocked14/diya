@@ -47,7 +47,27 @@
             "customConstraints": null,
             "default_dart": null,
             "default_client_dart": null,
-            "dsl_features": [],
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      "const ",
+                      {
+                        "lexeme": "CustomExpression",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "<",
+                      {
+                        "lexeme": "bool",
+                        "import_uri": "dart:core"
+                      },
+                      ">('\"started_on\" IS date(\"started_on\")')"
+                    ]
+                  }
+                }
+              }
+            ],
             "type_converter": {
               "dart_expr": "const AppDateConverter()",
               "dart_type_name": "AppDate"
@@ -194,7 +214,27 @@
             "customConstraints": null,
             "default_dart": null,
             "default_client_dart": null,
-            "dsl_features": []
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      "const ",
+                      {
+                        "lexeme": "CustomExpression",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "<",
+                      {
+                        "lexeme": "bool",
+                        "import_uri": "dart:core"
+                      },
+                      ">('\"closed_at\" IS NULL OR (julianday(\"closed_at\") IS NOT NULL AND \"closed_at\" LIKE \\'____-__-__T%\\')')"
+                    ]
+                  }
+                }
+              }
+            ]
           },
           {
             "name": "closed_on",
@@ -204,7 +244,27 @@
             "customConstraints": null,
             "default_dart": null,
             "default_client_dart": null,
-            "dsl_features": [],
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      "const ",
+                      {
+                        "lexeme": "CustomExpression",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "<",
+                      {
+                        "lexeme": "bool",
+                        "import_uri": "dart:core"
+                      },
+                      ">('\"closed_on\" IS date(\"closed_on\")')"
+                    ]
+                  }
+                }
+              }
+            ],
             "type_converter": {
               "dart_expr": "const AppDateConverter()",
               "dart_type_name": "AppDate"
@@ -330,7 +390,27 @@
             "customConstraints": null,
             "default_dart": null,
             "default_client_dart": null,
-            "dsl_features": []
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      "const ",
+                      {
+                        "lexeme": "CustomExpression",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "<",
+                      {
+                        "lexeme": "bool",
+                        "import_uri": "dart:core"
+                      },
+                      ">('\"lit_at\" IS NULL OR (julianday(\"lit_at\") IS NOT NULL AND \"lit_at\" LIKE \\'____-__-__T%\\')')"
+                    ]
+                  }
+                }
+              }
+            ]
           }
         ],
         "is_virtual": false,
@@ -397,7 +477,27 @@
             "customConstraints": null,
             "default_dart": null,
             "default_client_dart": null,
-            "dsl_features": []
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      "const ",
+                      {
+                        "lexeme": "CustomExpression",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "<",
+                      {
+                        "lexeme": "bool",
+                        "import_uri": "dart:core"
+                      },
+                      ">('\"read_at\" IS NULL OR (julianday(\"read_at\") IS NOT NULL AND \"read_at\" LIKE \\'____-__-__T%\\')')"
+                    ]
+                  }
+                }
+              }
+            ]
           }
         ],
         "is_virtual": false,
@@ -565,7 +665,27 @@
             "customConstraints": null,
             "default_dart": null,
             "default_client_dart": null,
-            "dsl_features": [],
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      "const ",
+                      {
+                        "lexeme": "CustomExpression",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "<",
+                      {
+                        "lexeme": "bool",
+                        "import_uri": "dart:core"
+                      },
+                      ">('\"created_on\" IS date(\"created_on\")')"
+                    ]
+                  }
+                }
+              }
+            ],
             "type_converter": {
               "dart_expr": "const AppDateConverter()",
               "dart_type_name": "AppDate"
@@ -579,7 +699,27 @@
             "customConstraints": null,
             "default_dart": null,
             "default_client_dart": null,
-            "dsl_features": [],
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      "const ",
+                      {
+                        "lexeme": "CustomExpression",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "<",
+                      {
+                        "lexeme": "bool",
+                        "import_uri": "dart:core"
+                      },
+                      ">('\"removed_on\" IS date(\"removed_on\")')"
+                    ]
+                  }
+                }
+              }
+            ],
             "type_converter": {
               "dart_expr": "const AppDateConverter()",
               "dart_type_name": "AppDate"
@@ -635,7 +775,27 @@
             "customConstraints": null,
             "default_dart": null,
             "default_client_dart": null,
-            "dsl_features": [],
+            "dsl_features": [
+              {
+                "check": {
+                  "dart_expression": {
+                    "elements": [
+                      "const ",
+                      {
+                        "lexeme": "CustomExpression",
+                        "import_uri": "package:drift/src/runtime/query_builder/query_builder.dart"
+                      },
+                      "<",
+                      {
+                        "lexeme": "bool",
+                        "import_uri": "dart:core"
+                      },
+                      ">('\"on_date\" IS date(\"on_date\")')"
+                    ]
+                  }
+                }
+              }
+            ],
             "type_converter": {
               "dart_expr": "const AppDateConverter()",
               "dart_type_name": "AppDate"
@@ -658,7 +818,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"journey\" (\"id\" INTEGER NOT NULL CHECK(\"id\" = 1), \"started_on\" TEXT NOT NULL, \"first_day\" INTEGER NOT NULL CHECK(\"first_day\" BETWEEN 1 AND 23), PRIMARY KEY (\"id\"));"
+          "sql": "CREATE TABLE IF NOT EXISTS \"journey\" (\"id\" INTEGER NOT NULL CHECK(\"id\" = 1), \"started_on\" TEXT NOT NULL CHECK(\"started_on\" IS date(\"started_on\")), \"first_day\" INTEGER NOT NULL CHECK(\"first_day\" BETWEEN 1 AND 23), PRIMARY KEY (\"id\"));"
         }
       ]
     },
@@ -667,7 +827,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"day_logs\" (\"day\" INTEGER NOT NULL CHECK(\"day\" BETWEEN 1 AND 23), \"hours\" INTEGER NOT NULL CHECK(\"hours\" BETWEEN 0 AND 16), \"line\" TEXT NOT NULL CHECK(LENGTH(\"line\") <= 120), \"closed_at\" TEXT NULL, \"closed_on\" TEXT NULL, \"snapshot\" TEXT NULL, PRIMARY KEY (\"day\"));"
+          "sql": "CREATE TABLE IF NOT EXISTS \"day_logs\" (\"day\" INTEGER NOT NULL CHECK(\"day\" BETWEEN 1 AND 23), \"hours\" INTEGER NOT NULL CHECK(\"hours\" BETWEEN 0 AND 16), \"line\" TEXT NOT NULL CHECK(LENGTH(\"line\") <= 120), \"closed_at\" TEXT NULL CHECK(\"closed_at\" IS NULL OR (julianday(\"closed_at\") IS NOT NULL AND \"closed_at\" LIKE '____-__-__T%')), \"closed_on\" TEXT NULL CHECK(\"closed_on\" IS date(\"closed_on\")), \"snapshot\" TEXT NULL, PRIMARY KEY (\"day\"));"
         }
       ]
     },
@@ -685,7 +845,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"lit_targets\" (\"day\" INTEGER NOT NULL CHECK(\"day\" BETWEEN 1 AND 23), \"target_id\" TEXT NOT NULL, \"lit_at\" TEXT NOT NULL, PRIMARY KEY (\"day\", \"target_id\"));"
+          "sql": "CREATE TABLE IF NOT EXISTS \"lit_targets\" (\"day\" INTEGER NOT NULL CHECK(\"day\" BETWEEN 1 AND 23), \"target_id\" TEXT NOT NULL, \"lit_at\" TEXT NOT NULL CHECK(\"lit_at\" IS NULL OR (julianday(\"lit_at\") IS NOT NULL AND \"lit_at\" LIKE '____-__-__T%')), PRIMARY KEY (\"day\", \"target_id\"));"
         }
       ]
     },
@@ -694,7 +854,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"read_items\" (\"day\" INTEGER NOT NULL CHECK(\"day\" BETWEEN 1 AND 23), \"item_id\" TEXT NOT NULL, \"read_at\" TEXT NOT NULL, PRIMARY KEY (\"day\", \"item_id\"));"
+          "sql": "CREATE TABLE IF NOT EXISTS \"read_items\" (\"day\" INTEGER NOT NULL CHECK(\"day\" BETWEEN 1 AND 23), \"item_id\" TEXT NOT NULL, \"read_at\" TEXT NOT NULL CHECK(\"read_at\" IS NULL OR (julianday(\"read_at\") IS NOT NULL AND \"read_at\" LIKE '____-__-__T%')), PRIMARY KEY (\"day\", \"item_id\"));"
         }
       ]
     },
@@ -712,7 +872,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"goals\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \"text\" TEXT NOT NULL CHECK(LENGTH(\"text\") <= 60 AND NOT (TRIM(\"text\") = '')), \"repeat\" TEXT NOT NULL CHECK(\"repeat\" IN ('daily', 'once')), \"created_on\" TEXT NOT NULL, \"removed_on\" TEXT NULL);"
+          "sql": "CREATE TABLE IF NOT EXISTS \"goals\" (\"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, \"text\" TEXT NOT NULL CHECK(LENGTH(\"text\") <= 60 AND NOT (TRIM(\"text\") = '')), \"repeat\" TEXT NOT NULL CHECK(\"repeat\" IN ('daily', 'once')), \"created_on\" TEXT NOT NULL CHECK(\"created_on\" IS date(\"created_on\")), \"removed_on\" TEXT NULL CHECK(\"removed_on\" IS date(\"removed_on\")));"
         }
       ]
     },
@@ -721,7 +881,7 @@
       "sql": [
         {
           "dialect": "sqlite",
-          "sql": "CREATE TABLE IF NOT EXISTS \"goal_ticks\" (\"goal_id\" INTEGER NOT NULL REFERENCES goals (id), \"on_date\" TEXT NOT NULL, PRIMARY KEY (\"goal_id\", \"on_date\"));"
+          "sql": "CREATE TABLE IF NOT EXISTS \"goal_ticks\" (\"goal_id\" INTEGER NOT NULL REFERENCES goals (id), \"on_date\" TEXT NOT NULL CHECK(\"on_date\" IS date(\"on_date\")), PRIMARY KEY (\"goal_id\", \"on_date\"));"
         }
       ]
     }

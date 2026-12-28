@@ -5,11 +5,17 @@
 import 'package:diya/core/database/app_date_converter.dart';
 import 'package:drift/drift.dart';
 
+// A date or time that cannot be read back would stop the whole journey from
+// loading, so the database refuses to store one. SQLite's date() moves
+// 30 February to 2 March, which no longer equals the text it was given.
+
 /// When and where the journey began, in a single row.
 @DataClassName('JourneyRow')
 class Journey extends Table {
   IntColumn get id => integer().check(id.equals(1))();
-  TextColumn get startedOn => text().map(const AppDateConverter())();
+  TextColumn get startedOn => text()
+      .check(const CustomExpression<bool>('"started_on" IS date("started_on")'))
+      .map(const AppDateConverter())();
   IntColumn get firstDay => integer().check(firstDay.isBetweenValues(1, 23))();
 
   @override
@@ -25,8 +31,17 @@ class DayLogs extends Table {
 
   /// The moment of closing. This, [closedOn] and [snapshot] are all empty
   /// while the day is reopened.
-  DateTimeColumn get closedAt => dateTime().nullable()();
-  TextColumn get closedOn => text().map(const AppDateConverter()).nullable()();
+  DateTimeColumn get closedAt => dateTime()
+      .check(
+        const CustomExpression<bool>(
+          '"closed_at" IS NULL OR (julianday("closed_at") IS NOT NULL AND "closed_at" LIKE \'____-__-__T%\')',
+        ),
+      )
+      .nullable()();
+  TextColumn get closedOn => text()
+      .check(const CustomExpression<bool>('"closed_on" IS date("closed_on")'))
+      .map(const AppDateConverter())
+      .nullable()();
 
   /// The day of the plan as it was when closed, as JSON.
   TextColumn get snapshot => text().nullable()();
@@ -48,7 +63,11 @@ class BegunDays extends Table {
 class LitTargets extends Table {
   IntColumn get day => integer().check(day.isBetweenValues(1, 23))();
   TextColumn get targetId => text()();
-  DateTimeColumn get litAt => dateTime()();
+  DateTimeColumn get litAt => dateTime().check(
+    const CustomExpression<bool>(
+      '"lit_at" IS NULL OR (julianday("lit_at") IS NOT NULL AND "lit_at" LIKE \'____-__-__T%\')',
+    ),
+  )();
 
   @override
   Set<Column> get primaryKey => {day, targetId};
@@ -58,7 +77,11 @@ class LitTargets extends Table {
 class ReadItems extends Table {
   IntColumn get day => integer().check(day.isBetweenValues(1, 23))();
   TextColumn get itemId => text()();
-  DateTimeColumn get readAt => dateTime()();
+  DateTimeColumn get readAt => dateTime().check(
+    const CustomExpression<bool>(
+      '"read_at" IS NULL OR (julianday("read_at") IS NOT NULL AND "read_at" LIKE \'____-__-__T%\')',
+    ),
+  )();
 
   @override
   Set<Column> get primaryKey => {day, itemId};
@@ -82,16 +105,23 @@ class Goals extends Table {
         body.length.isSmallerOrEqualValue(60) & body.trim().equals('').not(),
       )();
   TextColumn get repeat => text().check(repeat.isIn(['daily', 'once']))();
-  TextColumn get createdOn => text().map(const AppDateConverter())();
+  TextColumn get createdOn => text()
+      .check(const CustomExpression<bool>('"created_on" IS date("created_on")'))
+      .map(const AppDateConverter())();
 
   /// A removed goal keeps its row, so its ticks keep their meaning.
-  TextColumn get removedOn => text().map(const AppDateConverter()).nullable()();
+  TextColumn get removedOn => text()
+      .check(const CustomExpression<bool>('"removed_on" IS date("removed_on")'))
+      .map(const AppDateConverter())
+      .nullable()();
 }
 
 @DataClassName('GoalTickRow')
 class GoalTicks extends Table {
   IntColumn get goalId => integer().references(Goals, #id)();
-  TextColumn get onDate => text().map(const AppDateConverter())();
+  TextColumn get onDate => text()
+      .check(const CustomExpression<bool>('"on_date" IS date("on_date")'))
+      .map(const AppDateConverter())();
 
   @override
   Set<Column> get primaryKey => {goalId, onDate};

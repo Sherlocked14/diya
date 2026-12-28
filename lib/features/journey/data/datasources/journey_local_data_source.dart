@@ -134,12 +134,16 @@ class JourneyLocalDataSource {
     });
   }
 
-  Future<void> beginEarly(int day) => _db
-      .into(_db.begunDays)
-      .insert(
-        BegunDaysCompanion.insert(day: Value(day)),
-        onConflict: DoNothing(),
-      );
+  // In a transaction only to keep its place in line: a plain insert can be
+  // overtaken by a later reopen, which would leave the day begun.
+  Future<void> beginEarly(int day) => _db.transaction(
+    () => _db
+        .into(_db.begunDays)
+        .insert(
+          BegunDaysCompanion.insert(day: Value(day)),
+          onConflict: DoNothing(),
+        ),
+  );
 
   Future<void> reopen(int day) => _db.transaction(() async {
     if (!await _isClosed(day)) return;

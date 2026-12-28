@@ -92,6 +92,14 @@ void main() {
     expect(await db.select(db.goalTicks).get(), hasLength(1));
   });
 
+  test('removing one goal leaves the others', () async {
+    await repo.add('Walk', GoalRepeat.daily, jan(4));
+    await repo.add('Read', GoalRepeat.daily, jan(4));
+    await repo.remove(1, jan(6));
+
+    expect((await single()).text, 'Read');
+  });
+
   test('removing twice keeps the first date', () async {
     await repo.add('Walk', GoalRepeat.daily, jan(4));
     await repo.remove(1, jan(6));
@@ -114,6 +122,24 @@ void main() {
       repo.setTicked(9, jan(4), ticked: true),
       throwsMessage('FOREIGN KEY constraint failed'),
     );
+  });
+
+  test('a tick reaches a listener at once', () async {
+    await repo.add('Walk', GoalRepeat.daily, jan(4));
+    final seen = <Set<AppDate>>[];
+    final subscription = repo.watch().listen(
+      (goals) => seen.add(goals.single.tickedOn),
+    );
+    addTearDown(subscription.cancel);
+    await pumpEventQueue();
+
+    await repo.setTicked(1, jan(4), ticked: true);
+    await pumpEventQueue();
+
+    expect(seen, [
+      <AppDate>{},
+      {jan(4)},
+    ]);
   });
 
   test('each change is sent once, to every listener', () async {
