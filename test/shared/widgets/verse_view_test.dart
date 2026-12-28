@@ -54,6 +54,14 @@ void main() {
       drawn(tester, 'Mir').text.style!.color,
       DiyaColors.of(Prahar.bhairav).gold,
     );
+    expect(
+      drawn(tester, '1723 to 1810. A note.').text.style!.color,
+      DiyaColors.of(Prahar.bhairav).soft,
+    );
+    expect(
+      drawn(tester, 'Meaning.').text.style!.color,
+      DiyaColors.of(Prahar.bhairav).cream,
+    );
   });
 
   testWidgets('Urdu reads right to left and Hindi left to right', (

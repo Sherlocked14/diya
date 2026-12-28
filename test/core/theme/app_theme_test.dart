@@ -53,20 +53,107 @@ void main() {
       }
     });
 
-    test('each prahar has its own wall, sky and hills', () {
-      expect({for (final p in Prahar.values) DiyaColors.of(p)}, hasLength(8));
-
-      final dawn = DiyaColors.of(Prahar.bhairav);
-      expect(dawn.wall, const Color(0xFF5B1F3A));
-      expect(dawn.ink, const Color(0xFF4A1730));
-      expect(dawn.skyTop, const Color(0xFFE9B7A0));
-      expect(dawn.skyBottom, const Color(0xFFF6DFB4));
-      expect(dawn.sun, const Color(0xFFD8472F));
-      expect(dawn.hills, const [
-        Color(0xFFB9808A),
-        Color(0xFF8A4F68),
-        Color(0xFF5A2C4B),
-      ]);
+    test('each prahar has the colours of the design', () {
+      // Wall, ink, sky from top to bottom, sun, then hills from the farthest.
+      const design = {
+        Prahar.malkauns: [
+          Color(0xFF0A1228),
+          Color(0xFFF3ECD4),
+          Color(0xFF0F1B3F),
+          Color(0xFF2F4A7C),
+          Color(0xFFF3ECD4),
+          Color(0xFF22365F),
+          Color(0xFF172748),
+          Color(0xFF0D1830),
+        ],
+        Prahar.lalit: [
+          Color(0xFF1D1935),
+          Color(0xFFF6E9E4),
+          Color(0xFF2A2F5E),
+          Color(0xFFB98A9C),
+          Color(0xFFF3ECD4),
+          Color(0xFF5B4F7D),
+          Color(0xFF40375F),
+          Color(0xFF292342),
+        ],
+        Prahar.bhairav: [
+          Color(0xFF5B1F3A),
+          Color(0xFF4A1730),
+          Color(0xFFE9B7A0),
+          Color(0xFFF6DFB4),
+          Color(0xFFD8472F),
+          Color(0xFFB9808A),
+          Color(0xFF8A4F68),
+          Color(0xFF5A2C4B),
+        ],
+        Prahar.todi: [
+          Color(0xFF243F3F),
+          Color(0xFF17312F),
+          Color(0xFFA9CBD0),
+          Color(0xFFF7E8C4),
+          Color(0xFFE8762F),
+          Color(0xFFA9A884),
+          Color(0xFF7B875F),
+          Color(0xFF4C6148),
+        ],
+        Prahar.sarang: [
+          Color(0xFF1F4A3A),
+          Color(0xFF15382C),
+          Color(0xFF7FC0C2),
+          Color(0xFFF3E6B8),
+          Color(0xFFF2B33D),
+          Color(0xFF8FAE6B),
+          Color(0xFF5F8A52),
+          Color(0xFF37603F),
+        ],
+        Prahar.bhimpalasi: [
+          Color(0xFF4A2914),
+          Color(0xFF472510),
+          Color(0xFFE7C98D),
+          Color(0xFFF5DFA6),
+          Color(0xFFD9612B),
+          Color(0xFFC08A4D),
+          Color(0xFF94602F),
+          Color(0xFF633A20),
+        ],
+        Prahar.yaman: [
+          Color(0xFF3A1430),
+          Color(0xFFFDECCB),
+          Color(0xFF5C2F63),
+          Color(0xFFF0924A),
+          Color(0xFFF8CF5C),
+          Color(0xFFA2434F),
+          Color(0xFF6F2947),
+          Color(0xFF431A38),
+        ],
+        Prahar.bihag: [
+          Color(0xFF151231),
+          Color(0xFFF6ECD9),
+          Color(0xFF1B1F4A),
+          Color(0xFF6A4B7F),
+          Color(0xFFF3ECD4),
+          Color(0xFF46376B),
+          Color(0xFF2F264F),
+          Color(0xFF1D1836),
+        ],
+      };
+      for (final p in Prahar.values) {
+        final c = DiyaColors.of(p);
+        expect(
+          [c.wall, c.ink, c.skyTop, c.skyBottom, c.sun, ...c.hills],
+          design[p],
+          reason: p.name,
+        );
+        expect(
+          [c.cream, c.gold, c.onGold, c.clay],
+          const [
+            Color(0xFFFBEED6),
+            Color(0xFFF2B33D),
+            Color(0xFF33130A),
+            Color(0xFFD9793A),
+          ],
+        );
+      }
     });
 
     test('the tints are opaque cream over the wall', () {

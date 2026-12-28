@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:diya/shared/widgets/diya_field.dart';
 import 'package:diya/shared/widgets/focus_ring.dart';
 import 'package:diya/shared/widgets/rune_limit_formatter.dart';
@@ -139,28 +141,133 @@ void main() {
       expect(type(1, _value('क'), _value('कि')).text, 'क');
     });
 
-    test('text still being composed is left alone, then cut', () {
-      final composing = _value(
-        'ab cdef',
-        composing: const TextRange(start: 3, end: 7),
-      );
-      expect(type(5, _value('ab '), composing), composing);
+    /// A field's text through several edits, as the keyboard sends them.
+    TextEditingValue typeAll(int max, List<TextEditingValue> edits) {
+      final formatter = RuneLimitFormatter(max);
+      return edits.reduce(formatter.formatEditUpdate);
+    }
 
-      final result = type(5, composing, _value('ab cdef'));
-      expect(result.text, 'ab cd');
-      expect(result.selection, const TextSelection.collapsed(offset: 5));
+    /// [text] with the cursor at the `|`, composing the part in `[` and `]`.
+    TextEditingValue at(String marked) {
+      final plain = marked.replaceAll(RegExp(r'[\[\]|]'), '');
+      int find(String mark) => marked
+          .substring(0, marked.indexOf(mark))
+          .replaceAll(RegExp(r'[\[\]|]'), '')
+          .length;
+      return TextEditingValue(
+        text: plain,
+        selection: TextSelection.collapsed(offset: find('|')),
+        composing: marked.contains('[')
+            ? TextRange(start: find('['), end: find(']'))
+            : TextRange.empty,
+      );
+    }
+
+    test('text still being composed is left alone, then cut', () {
+      final composing = at('ab [cdef|]');
+      expect(typeAll(5, [at('ab |'), composing]), composing);
+      expect(
+        typeAll(5, [at('ab |'), at('ab [cd|]'), composing, at('ab cdef|')]),
+        at('ab cd|'),
+      );
     });
 
-    test('composing in the middle never costs the end', () {
-      const composing = TextEditingValue(
-        text: 'ab cdef xy',
-        selection: TextSelection.collapsed(offset: 7),
-        composing: TextRange(start: 3, end: 7),
+    test('a full field refuses what is typed before its words', () {
+      expect(
+        typeAll(9, [at('|hello end'), at('[x|hello] end'), at('x|hello end')]),
+        at('|hello end'),
+      );
+    });
+
+    test('a full field refuses a letter that would replace another', () {
+      expect(typeAll(3, [at('क|'), at('क्षि|')]), at('क|'));
+      expect(typeAll(3, [at('कख|'), at('[किखा|]'), at('किखा|')]), at('कख|'));
+      expect(typeAll(4, [at('helo|'), at('hello|')]), at('helo|'));
+    });
+
+    test('pasting over a selection keeps what fits', () {
+      final selected = at('one two|').copyWith(
+        selection: const TextSelection(baseOffset: 4, extentOffset: 7),
+      );
+      expect(typeAll(8, [selected, at('one abcdef|')]), at('one abcd|'));
+    });
+
+    test('the cursor stays where it was when a letter is refused', () {
+      expect(typeAll(4, [at('bo|ok'), at('boo|ok')]), at('bo|ok'));
+      expect(
+        typeAll(4, [at('bo|ok'), at('[boo|ok]'), at('boo|ok')]),
+        at('bo|ok'),
+      );
+    });
+
+    test('the cursor stays where it was moved to', () {
+      expect(
+        typeAll(9, [at('|hello end'), at('[x|hello] end'), at('xhello e|nd')]),
+        at('hello e|nd'),
       );
       expect(
-        type(8, composing, composing.copyWith(composing: TextRange.empty)).text,
-        'ab cd xy',
+        typeAll(5, [at('ab [cd|]'), at('ab [cdef|]'), at('a|b cdef')]),
+        at('a|b cd'),
       );
+    });
+
+    test('text replaced from outside is the new starting point', () {
+      final formatter = RuneLimitFormatter(5);
+      final over = at('[abcdefg|]');
+      expect(formatter.formatEditUpdate(at('abcd|'), over), over);
+
+      expect(
+        formatter.formatEditUpdate(at('xyz|'), at('xyzuvw|')),
+        at('xyzuv|'),
+      );
+
+      formatter.formatEditUpdate(at('abcd|'), over);
+      expect(
+        formatter.formatEditUpdate(at('zyxwvuts|'), at('zyxwvut|')),
+        at('zyxwv|'),
+      );
+    });
+
+    test('no order of edits passes the limit or loses words', () {
+      final random = Random(5);
+      const letters = ['a', 'b', ' ', 'क', 'ि', 'क्षि', '्', '𝄞', 'é'];
+      for (var round = 0; round < 300; round++) {
+        final max = 1 + random.nextInt(8);
+        final formatter = RuneLimitFormatter(max);
+        var value = at('|');
+        var kept = '';
+        for (var i = 0; i < 12; i++) {
+          final places = [
+            0,
+            for (final (n, _) in value.text.characters.indexed)
+              value.text.characters.take(n + 1).string.length,
+          ];
+          final place = places[random.nextInt(places.length)];
+          final added = letters[random.nextInt(letters.length)];
+          final text = value.text.replaceRange(place, place, added);
+          final end = place + added.length;
+          final typed = TextEditingValue(
+            text: text,
+            selection: TextSelection.collapsed(offset: end),
+            composing: random.nextBool()
+                ? TextRange(start: place, end: end)
+                : TextRange.empty,
+          );
+          value = formatter.formatEditUpdate(value, typed);
+          if (!value.composing.isValid) {
+            expect(value.text.runes.length, lessThanOrEqualTo(max));
+            expect(value.selection.end, lessThanOrEqualTo(value.text.length));
+            // Only additions were made, so everything kept is still in order.
+            final now = value.text.runes.toList();
+            var from = 0;
+            for (final rune in kept.runes) {
+              from = now.indexOf(rune, from) + 1;
+              expect(from, isPositive, reason: '"$kept" to "${value.text}"');
+            }
+            kept = value.text;
+          }
+        }
+      }
     });
 
     testWidgets('holds in the field, without a counter', (tester) async {
@@ -184,6 +291,20 @@ void main() {
       FocusManager.instance.primaryFocus!.unfocus();
       await tester.pump();
       expect(controller.text, 'abc');
+    });
+
+    testWidgets('refuses new words in the field itself', (tester) async {
+      controller.text = 'hello end';
+      await pump(tester, maxLength: 9);
+      await tester.showKeyboard(find.byType(EditableText));
+      tester.testTextInput.updateEditingValue(at('[x|hello] end'));
+      await tester.pump();
+      expect(controller.text, 'xhello end');
+
+      // The field may be rebuilt before the word is finished.
+      await pump(tester, maxLength: 9);
+      tester.testTextInput.updateEditingValue(at('x|hello end'));
+      expect(controller.value, at('|hello end'));
     });
 
     testWidgets('no limit means no cutting', (tester) async {

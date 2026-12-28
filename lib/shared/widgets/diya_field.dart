@@ -33,15 +33,35 @@ class DiyaField extends StatefulWidget {
 class _DiyaFieldState extends State<DiyaField> {
   static const _radius = 10.0;
 
+  late RuneLimitFormatter? _limit;
   bool _isFocused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _setLimit();
+  }
+
+  @override
+  void didUpdateWidget(DiyaField old) {
+    super.didUpdateWidget(old);
+    if (widget.maxLength != old.maxLength) _setLimit();
+  }
+
+  void _setLimit() {
+    final max = widget.maxLength;
+    _limit = max == null ? null : RuneLimitFormatter(max);
+  }
 
   void _onFocusChange(bool isFocused) {
     setState(() => _isFocused = isFocused);
     // Leaving the field ends composing without running its formatters.
-    if (widget.maxLength case final max? when !isFocused) {
+    if (_limit case final limit? when !isFocused) {
       final value = widget.controller.value;
-      widget.controller.value = RuneLimitFormatter(max)
-          .formatEditUpdate(value, value.copyWith(composing: TextRange.empty));
+      widget.controller.value = limit.formatEditUpdate(
+        value,
+        value.copyWith(composing: TextRange.empty),
+      );
     }
   }
 
@@ -73,9 +93,7 @@ class _DiyaFieldState extends State<DiyaField> {
                 hintText: widget.hint,
                 hintStyle: body.copyWith(color: colors.creamOver(0.68)),
               ),
-              inputFormatters: [
-                if (widget.maxLength case final max?) RuneLimitFormatter(max),
-              ],
+              inputFormatters: [?_limit],
             ),
           ),
         ),

@@ -81,26 +81,7 @@ void main() {
       tester,
     ) async {
       final colors = DiyaColors.of(Prahar.bhairav);
-      final recorder = ui.PictureRecorder();
-      SkyPainter(
-        sky: Sky.of(Prahar.bhairav),
-        flames: const [1, 0],
-      ).paint(Canvas(recorder), const Size(680, 712));
-      final data = await tester.runAsync(() async {
-        final image = await recorder.endRecording().toImage(680, 712);
-        return await image.toByteData();
-      });
-
-      /// The colour at a point of the 340 by 356 drawing.
-      Color at(double x, double y) {
-        final i = ((y * 2).round() * 680 + (x * 2).round()) * 4;
-        return Color.fromARGB(
-          data!.getUint8(i + 3),
-          data.getUint8(i),
-          data.getUint8(i + 1),
-          data.getUint8(i + 2),
-        );
-      }
+      final at = await _paint(tester, Prahar.bhairav, const [1, 0]);
 
       expect(at(10, 10).a, 0, reason: 'outside the arch');
       expect(at(60, 110).a, 0, reason: 'above the shoulder of the arch');
@@ -110,10 +91,73 @@ void main() {
       expect(at(170, 325), colors.hills[2]);
       expect(at(170, 25).r, closeTo(colors.gold.r, 0.1), reason: 'the tip');
       // Two lamps stand at 151 and 189, 38 apart.
-      expect(at(151, 326), const Color(0xFFFFD36B), reason: 'a flame');
+      expect(at(151, 326), _flame, reason: 'a flame');
       expect(at(151, 338), colors.clay, reason: 'a lit bowl');
       expect(at(189, 326), colors.hills[2], reason: 'no flame');
       expect(at(189, 338), const Color(0xFF2A1220), reason: 'an unlit bowl');
+    });
+
+    testWidgets('the sky runs from its top colour to its bottom colour', (
+      tester,
+    ) async {
+      for (final prahar in Prahar.values) {
+        final colors = DiyaColors.of(prahar);
+        final at = await _paint(tester, prahar, const []);
+        for (final y in [50.0, 230.0]) {
+          final expected = Color.lerp(
+            colors.skyTop,
+            colors.skyBottom,
+            y / 356,
+          )!;
+          final painted = at(170, y);
+          for (final (found, wanted) in [
+            (painted.r, expected.r),
+            (painted.g, expected.g),
+            (painted.b, expected.b),
+          ]) {
+            expect(found, closeTo(wanted, 0.012), reason: '$prahar at $y');
+          }
+        }
+      }
+    });
+
+    testWidgets('stars are out at night and gone by day', (tester) async {
+      const star = Color(0xFFF3ECD4);
+      final midnight = await _paint(tester, Prahar.malkauns, const []);
+      final dawn = await _paint(tester, Prahar.lalit, const []);
+      final day = await _paint(tester, Prahar.bhairav, const []);
+      for (final (x, y) in [
+        (112.0, 96.0),
+        (140.0, 72.0),
+        (238.0, 104.0),
+        (66.0, 172.0),
+        (272.0, 182.0),
+        (118.0, 200.0),
+        (214.0, 212.0),
+      ]) {
+        final reason = 'the star at $x, $y';
+        expect(midnight(x, y), star, reason: reason);
+        final sky = dawn(x, y - 5).r;
+        expect(dawn(x, y).r, closeTo(sky * 0.4 + star.r * 0.6, 0.03));
+        expect(day(x, y).r, closeTo(day(x, y - 5).r, 0.02), reason: reason);
+      }
+    });
+
+    testWidgets('a growing flame stands on its bowl', (tester) async {
+      final hill = DiyaColors.of(Prahar.bhairav).hills[2];
+      // The bowl's rim is at 334, and a full flame reaches from 332 to 318.
+      final small = await _paint(tester, Prahar.bhairav, const [0.5]);
+      expect(small(170, 330), _flame);
+      expect(small(170, 326.5), _flame);
+      expect(small(170, 323), hill, reason: 'only half as high');
+
+      final full = await _paint(tester, Prahar.bhairav, const [1]);
+      expect(full(170, 330), _flame);
+      expect(full(170, 323), _flame);
+
+      final past = await _paint(tester, Prahar.bhairav, const [1.2]);
+      expect(past(170, 317), _flame);
+      expect(full(170, 317), isNot(_flame));
     });
 
     test('repaints only for a new sky or flame', () {
@@ -386,4 +430,38 @@ void main() {
       expect(labels, ['SyncKit\n${Prahar.bhairav.caption}']);
     });
   });
+}
+
+const _flame = Color(0xFFFFD36B);
+
+/// Paints the window and returns the colour at a point of the 340 by 356
+/// drawing.
+Future<Color Function(double x, double y)> _paint(
+  WidgetTester tester,
+  Prahar prahar,
+  List<double> flames,
+) async {
+  const scale = 4;
+  const width = 340 * scale;
+  const height = 356 * scale;
+  final recorder = ui.PictureRecorder();
+  SkyPainter(
+    sky: Sky.of(prahar),
+    flames: flames,
+  ).paint(Canvas(recorder), Size(width.toDouble(), height.toDouble()));
+  final data = await tester.runAsync(() async {
+    final image = await recorder.endRecording().toImage(width, height);
+    return await image.toByteData();
+  });
+  Color at(double x, double y) {
+    final i = ((y * scale).round() * width + (x * scale).round()) * 4;
+    return Color.fromARGB(
+      data!.getUint8(i + 3),
+      data.getUint8(i),
+      data.getUint8(i + 1),
+      data.getUint8(i + 2),
+    );
+  }
+
+  return at;
 }

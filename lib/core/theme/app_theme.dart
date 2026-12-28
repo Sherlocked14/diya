@@ -39,16 +39,12 @@ abstract final class AppTheme {
       ),
       // DiyaField draws the box itself, because Material's border always
       // animates and cannot be told to keep still.
-      inputDecorationTheme: InputDecorationTheme(
+      inputDecorationTheme: const InputDecorationTheme(
         border: InputBorder.none,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 10,
-        ),
-        constraints: const BoxConstraints(minHeight: 48),
+        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        constraints: BoxConstraints(minHeight: 48),
         floatingLabelBehavior: FloatingLabelBehavior.never,
         hintFadeDuration: Duration.zero,
-        hintStyle: text.body.copyWith(color: colors.creamOver(0.68)),
       ),
       splashFactory: NoSplash.splashFactory,
       splashColor: Colors.transparent,

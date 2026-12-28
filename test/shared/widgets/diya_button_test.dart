@@ -142,4 +142,37 @@ void main() {
     );
     expect(link, paints..line(color: const Color(0xFFF2B33D), strokeWidth: 1));
   });
+
+  testWidgets('the line stays just under the letters at any text size', (
+    tester,
+  ) async {
+    for (final scale in [1.0, 1.3, 2.0]) {
+      await pumpDiya(
+        tester,
+        DiyaLink(label: 'aaaa', onPressed: () {}),
+        textScale: scale,
+      );
+      final text = tester.renderObject<RenderBox>(find.text('aaaa'));
+      final baseline = text.getDryBaseline(
+        text.constraints,
+        TextBaseline.alphabetic,
+      )!;
+      expect(
+        find.descendant(
+          of: find.byType(DiyaLink),
+          matching: find.byType(CustomPaint),
+        ),
+        paints..something((method, arguments) {
+          if (method != #drawLine) return false;
+          final from = arguments[0] as Offset;
+          final to = arguments[1] as Offset;
+          return from.dx.abs() < 0.5 &&
+              (to.dx - text.size.width).abs() < 0.5 &&
+              (from.dy - baseline - 4.5).abs() < 0.5 &&
+              from.dy == to.dy;
+        }),
+        reason: '$scale times',
+      );
+    }
+  });
 }

@@ -27,6 +27,18 @@ void main() {
     expect(weights[text.body.fontFamily], containsAll([400, 500]));
   });
 
+  test('each weight of Mukta is the file of that weight', () async {
+    final manifest = await rootBundle.loadString('FontManifest.json');
+    final mukta = (jsonDecode(manifest) as List)
+        .cast<Map<String, Object?>>()
+        .singleWhere((font) => font['family'] == 'Mukta');
+
+    for (final file in (mukta['fonts']! as List).cast<Map<String, Object?>>()) {
+      final font = await rootBundle.load(file['asset']! as String);
+      expect(_weightInside(font), file['weight']);
+    }
+  });
+
   test('every font comes with its licence', () async {
     registerFontLicences();
 
@@ -35,8 +47,25 @@ void main() {
         entry.packages.first: entry.paragraphs.map((p) => p.text).join(' '),
     };
 
-    for (final font in ['Rozha One', 'Mukta', 'Noto Nastaliq Urdu']) {
+    for (final (font, maker) in [
+      ('Rozha One', 'Indian Type Foundry'),
+      ('Mukta', 'Girish Dalvi, Ek Type'),
+      ('Noto Nastaliq Urdu', 'The Noto Project Authors'),
+    ]) {
       expect(licences[font], contains('SIL Open Font License'), reason: font);
+      expect(licences[font], contains(maker), reason: font);
     }
   });
+}
+
+/// The weight a font file gives itself, from its OS/2 table.
+int _weightInside(ByteData font) {
+  final tables = font.getUint16(4);
+  for (var entry = 12; entry < 12 + tables * 16; entry += 16) {
+    final name = String.fromCharCodes(
+      Uint8List.sublistView(font, entry, entry + 4),
+    );
+    if (name == 'OS/2') return font.getUint16(font.getUint32(entry + 8) + 4);
+  }
+  throw StateError('No OS/2 table');
 }
