@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 
 sealed class StartupState extends Equatable {
   const new();
@@ -22,10 +23,13 @@ final class StartupFailed extends StartupState {
 }
 
 final class StartupReady extends StartupState {
-  const new({required this.totalDays});
+  const new({required this.hasBegun, required this.totalDays});
+
+  /// Whether the journey has begun, from now on.
+  final ValueListenable<bool> hasBegun;
 
   final int totalDays;
 
   @override
-  List<Object?> get props => [totalDays];
+  List<Object?> get props => [hasBegun, totalDays];
 }

@@ -31,6 +31,21 @@ void main() {
     }
   });
 
+  test('Android 12 draws the same colour, without an icon', () {
+    final theme = File('$_main/res/values-v31/styles.xml').readAsStringSync();
+    final items = {
+      for (final item in RegExp(
+        '<item name="([^"]+)">([^<]+)</item>',
+      ).allMatches(theme))
+        item.group(1): item.group(2),
+    };
+    expect(items, {
+      'android:windowBackground': '@color/launch',
+      'android:windowSplashScreenBackground': '@color/launch',
+      'android:windowSplashScreenAnimatedIcon': '@android:color/transparent',
+    });
+  });
+
   test('links from outside do not open pages', () {
     final manifest = File('$_main/AndroidManifest.xml').readAsStringSync();
     expect(

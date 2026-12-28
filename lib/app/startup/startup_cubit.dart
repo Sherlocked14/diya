@@ -1,80 +1,69 @@
 import 'dart:async';
 
+import 'package:diya/app/startup/journey_start.dart';
 import 'package:diya/app/startup/startup_state.dart';
 import 'package:diya/features/journey/domain/repositories/journey_repository.dart';
+import 'package:diya/features/plan/domain/entities/plan.dart';
 import 'package:diya/features/plan/domain/repositories/plan_repository.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-/// Waits for the plan and the journey to be read once. It never writes.
+/// One try at reading the plan and the journey. It never writes.
+///
+/// Another try needs a new cubit with new repositories, because a database that
+/// failed to open never opens again.
 class StartupCubit extends Cubit<StartupState> {
-  new(this._plan, this._journey) : super(const StartupLoading()) {
-    _load();
-  }
-
-  static const _limit = Duration(seconds: 10);
-
-  final PlanRepository _plan;
-  final JourneyRepository _journey;
-  final _reading = <StreamSubscription<Object?>>[];
-  Timer? _timer;
-  int? _totalDays;
-  bool _hasReadJourney = false;
-
-  void retry() {
-    if (state != const StartupFailed(isRetrying: false)) return;
-    emit(const StartupFailed(isRetrying: true));
-    _load();
-  }
-
-  void _load() {
-    _stop();
+  new(PlanRepository plan, JourneyRepository journey, {bool isRetry = false})
+    : super(
+        isRetry
+            ? const StartupFailed(isRetrying: true)
+            : const StartupLoading(),
+      ) {
     // Reading goes on after the limit, so a late answer still opens the app.
-    _timer = Timer(_limit, _fail);
-    _reading
-      ..add(
-        _plan.watch().listen((plan) {
-          _totalDays = plan.days.length;
-          _openIfRead();
-        }, onError: _failWith),
-      )
-      ..add(
-        // Null is an answer too: the journey has not begun.
-        _journey.watch().listen((_) {
-          _hasReadJourney = true;
-          _openIfRead();
-        }, onError: _failWith),
-      )
-      ..add(_plan.load().asStream().listen((_) {}, onError: _failWith));
+    _limit = Timer(_maxWait, _fail);
+    _journeyStart = JourneyStart(
+      journey,
+      onFirstAnswer: _openIfRead,
+      onError: _failWith,
+    );
+    _planChanges = plan.watch().listen((plan) {
+      _plan = plan;
+      _openIfRead();
+    }, onError: _failWith);
+    unawaited(plan.load().onError<Object>(_failWith));
   }
+
+  static const _maxWait = Duration(seconds: 10);
+
+  late final Timer _limit;
+  late final JourneyStart _journeyStart;
+  late final StreamSubscription<Plan> _planChanges;
+  Plan? _plan;
 
   void _openIfRead() {
-    final totalDays = _totalDays;
-    if (totalDays == null || !_hasReadJourney) return;
-    _stop();
-    emit(StartupReady(totalDays: totalDays));
+    final plan = _plan;
+    final hasBegun = _journeyStart.hasBegun;
+    if (plan == null || hasBegun == null) return;
+    _limit.cancel();
+    unawaited(_planChanges.cancel());
+    emit(StartupReady(hasBegun: hasBegun, totalDays: plan.days.length));
   }
 
   void _failWith(Object error, StackTrace stackTrace) {
+    if (isClosed) return;
     addError(error, stackTrace);
     _fail();
   }
 
   void _fail() {
-    _timer?.cancel();
+    _limit.cancel();
     emit(const StartupFailed(isRetrying: false));
-  }
-
-  void _stop() {
-    _timer?.cancel();
-    for (final reading in _reading) {
-      unawaited(reading.cancel());
-    }
-    _reading.clear();
   }
 
   @override
   Future<void> close() {
-    _stop();
+    _limit.cancel();
+    unawaited(_planChanges.cancel());
+    _journeyStart.dispose();
     return super.close();
   }
 }

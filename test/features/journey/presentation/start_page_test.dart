@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:ui' show Tristate;
+import 'dart:ui' show BoxHeightStyle, Tristate;
 
 import 'package:clock/clock.dart';
 import 'package:diya/core/theme/app_theme.dart';
@@ -8,6 +8,7 @@ import 'package:diya/core/time/prahar.dart';
 import 'package:diya/features/journey/domain/usecases/start_journey.dart';
 import 'package:diya/features/journey/presentation/cubits/start_cubit.dart';
 import 'package:diya/features/journey/presentation/pages/start_page.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +17,7 @@ import '../../../helpers/fake_repositories.dart';
 import '../../../helpers/fonts.dart';
 import '../../../helpers/screen.dart';
 
+final Finder _heading = find.textContaining('Which day');
 const _failure = 'That could not be saved. Try again.';
 
 void main() {
@@ -70,7 +72,7 @@ void main() {
   ) async {
     await open(tester);
     final [first, second, ...] = FakePlanRepository.bundled.days;
-    expect(find.text('Which day are you on?'), findsOneWidget);
+    expect(_heading, findsOneWidget);
     expect(find.text('Earlier days are marked as finished.'), findsOneWidget);
     expect(find.text('1'), findsOneWidget);
     expect(find.text('${first.title}. ${first.subtitle}.'), findsOneWidget);
@@ -142,6 +144,48 @@ void main() {
     expect(journey.starts.last.firstDay, 4);
   });
 
+  group('a save that never finishes', () {
+    late Completer<void> first;
+
+    Future<void> beginOnDay4(WidgetTester tester) async {
+      first = Completer<void>();
+      journey.onStart = () => first.future;
+      await open(tester);
+      await press(tester, 'Later day', times: 3);
+      await press(tester, 'Begin');
+    }
+
+    testWidgets('can be tried again after 10 seconds', (tester) async {
+      await beginOnDay4(tester);
+      await tester.pump(const Duration(milliseconds: 9900));
+      expect(isEnabled(tester, 'Begin'), isFalse);
+      expect(find.text(_failure), findsNothing);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
+      expect(isEnabled(tester, 'Begin'), isTrue);
+      expect(find.text(_failure), findsOneWidget);
+      expect(find.text('4'), findsOneWidget);
+    });
+
+    testWidgets('does not disturb the next try when it fails late', (
+      tester,
+    ) async {
+      await beginOnDay4(tester);
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pump();
+      journey.onStart = () => Completer<void>().future;
+      await press(tester, 'Begin');
+      expect(isEnabled(tester, 'Begin'), isFalse);
+
+      first.completeError(Exception('disk full'));
+      await tester.pump();
+      await tester.pump();
+      expect(isEnabled(tester, 'Begin'), isFalse);
+      expect(find.text(_failure), findsNothing);
+      await tester.pump(const Duration(seconds: 10));
+    });
+  });
+
   testWidgets('leaving while it saves is harmless', (tester) async {
     final saving = Completer<void>();
     journey.onStart = () => saving.future;
@@ -179,11 +223,55 @@ void main() {
     });
   }
 
+  /// The lines the heading is drawn in.
+  List<String> headingLines(WidgetTester tester) {
+    final paragraph = tester.renderObject<RenderParagraph>(_heading);
+    final text = paragraph.text.toPlainText();
+    final lines = <double, String>{};
+    for (var i = 0; i < text.length; i++) {
+      final box = paragraph
+          .getBoxesForSelection(
+            TextSelection(baseOffset: i, extentOffset: i + 1),
+            boxHeightStyle: BoxHeightStyle.max,
+          )
+          .first;
+      if (text[i] != ' ') {
+        expect(box.right, lessThanOrEqualTo(paragraph.constraints.maxWidth));
+      }
+      final character = text[i] == '\u00A0' ? ' ' : text[i];
+      lines.update(box.top, (l) => l + character, ifAbsent: () => character);
+    }
+    return [for (final line in lines.values) line.trim()];
+  }
+
+  for (final width in [320.0, 360.0, 380.0, 411.0]) {
+    testWidgets('the heading breaks well, $width wide', (tester) async {
+      setScreen(tester, Size(width, 800));
+      await open(tester);
+      expect(headingLines(tester), ['Which day', 'are you on?']);
+
+      setScreen(tester, Size(width, 800), textScale: 1.3);
+      await tester.pump();
+      expect(headingLines(tester), ['Which day', 'are you on?']);
+
+      setScreen(tester, Size(width, 800), textScale: 2);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      // Too large to keep three words together, but no word is cut.
+      expect(headingLines(tester).join(' ').split(' '), [
+        'Which',
+        'day',
+        'are',
+        'you',
+        'on?',
+      ]);
+    });
+  }
+
   testWidgets('it stays clear of the system bars', (tester) async {
     setScreen(tester, const Size(320, 480), textScale: 2);
     tester.view.padding = const FakeViewPadding(top: 40, bottom: 48);
     await open(tester);
-    final heading = find.text('Which day are you on?');
-    expect(tester.getRect(heading).top, greaterThanOrEqualTo(40));
+    expect(tester.getRect(_heading).top, greaterThanOrEqualTo(40));
   });
 }

@@ -31,11 +31,19 @@ class _Choosing extends StatelessWidget {
     final StartChoosing(:day, :lastDay, :isSaving, :hasFailed) = state;
     final cubit = context.read<StartCubit>();
     final text = context.text;
+    final size = text.title.fontSize!;
+    final isLarge = MediaQuery.textScalerOf(context).scale(size) > size * 1.3;
     return CentredPage(
       children: [
         Semantics(
           header: true,
-          child: Text('Which day are you on?', style: text.title),
+          child: Text(
+            // Breaks before "are", unless that is too much for one line.
+            isLarge
+                ? 'Which day are you on?'
+                : 'Which day are\u00A0you\u00A0on?',
+            style: text.title,
+          ),
         ),
         const SizedBox(height: Space.s),
         Text(

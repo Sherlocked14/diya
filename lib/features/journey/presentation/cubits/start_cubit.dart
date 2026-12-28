@@ -15,9 +15,13 @@ class StartCubit extends Cubit<StartState> {
     }, onError: addError);
   }
 
+  static const _maxWait = Duration(seconds: 10);
+
   final StartJourney _startJourney;
   late final StreamSubscription<Plan> _planChanges;
   Plan? _plan;
+  Timer? _limit;
+  int _tries = 0;
   int _day = 1;
   bool _isSaving = false;
   bool _hasFailed = false;
@@ -32,11 +36,19 @@ class StartCubit extends Cubit<StartState> {
     _isSaving = true;
     _hasFailed = false;
     _show();
-    if (await _startJourney(_day) is Err) {
-      _isSaving = false;
-      _hasFailed = true;
-      _show();
-    }
+    // Runs until the app moves on, which is the only sign that all went well.
+    _limit = Timer(_maxWait, _allowAnother);
+    final thisTry = ++_tries;
+    final result = await _startJourney(_day);
+    // An old try that fails late says nothing about the one after it.
+    if (result is Err && thisTry == _tries) _allowAnother();
+  }
+
+  void _allowAnother() {
+    _limit?.cancel();
+    _isSaving = false;
+    _hasFailed = true;
+    _show();
   }
 
   void _choose(int day) {
@@ -61,6 +73,7 @@ class StartCubit extends Cubit<StartState> {
 
   @override
   Future<void> close() async {
+    _limit?.cancel();
     await _planChanges.cancel();
     await super.close();
   }

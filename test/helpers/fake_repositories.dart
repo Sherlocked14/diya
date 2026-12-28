@@ -27,13 +27,19 @@ class FakePlanRepository extends Fake implements PlanRepository {
 
   int loads = 0;
 
+  int listeners = 0;
+
   void deliver([Plan? plan]) => _changes.add(_current = plan ?? bundled);
 
   @override
   Stream<Plan> watch() => Stream.multi((listener) {
     if (_current case final plan?) listener.add(plan);
     final changes = _changes.stream.listen(listener.add);
-    listener.onCancel = changes.cancel;
+    listeners++;
+    listener.onCancel = () {
+      listeners--;
+      return changes.cancel();
+    };
   });
 
   @override
@@ -60,6 +66,10 @@ class FakeJourneyRepository extends Fake implements JourneyRepository {
   Future<void> Function() onStart = () async {};
 
   void deliver(JourneyProgress? progress) => _tell((to) => to.add(progress));
+
+  /// Answers whoever listens next, telling nobody who listens now.
+  void deliverToNext(JourneyProgress? progress) =>
+      _last = (to) => to.add(progress);
 
   void fail() => _tell((to) => to.addError(StateError('unreadable')));
 

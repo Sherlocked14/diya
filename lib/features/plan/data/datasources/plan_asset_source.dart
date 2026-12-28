@@ -8,5 +8,6 @@ class PlanAssetSource {
 
   final AssetBundle _bundle;
 
-  Future<String> read() => _bundle.loadString(_path);
+  // The bundle would remember a failed load, and fail again on every retry.
+  Future<String> read() => _bundle.loadString(_path, cache: false);
 }

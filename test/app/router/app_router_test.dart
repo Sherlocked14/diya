@@ -13,23 +13,23 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fake_repositories.dart';
-import '../../helpers/lifecycle.dart';
 import '../../helpers/screen.dart';
 
 void main() {
-  late FakeJourneyRepository journey;
+  late ValueNotifier<bool> hasBegun;
   late GoRouter router;
 
   setUp(() {
-    journey = FakeJourneyRepository();
+    hasBegun = ValueNotifier(false);
+    addTearDown(hasBegun.dispose);
     getIt
       ..registerSingleton<PlanRepository>(FakePlanRepository()..deliver())
-      ..registerSingleton(StartJourney(journey));
+      ..registerSingleton(StartJourney(FakeJourneyRepository()));
   });
   tearDown(getIt.reset);
 
   Future<void> open(WidgetTester tester) async {
-    router = createRouter(journey: journey, totalDays: 23);
+    router = createRouter(hasBegun: hasBegun, totalDays: 23);
     addTearDown(router.dispose);
     await tester.pumpWidget(
       MaterialApp.router(
@@ -41,7 +41,7 @@ void main() {
   }
 
   Future<void> openBegun(WidgetTester tester) {
-    journey.deliver(begun());
+    hasBegun.value = true;
     return open(tester);
   }
 
@@ -53,7 +53,6 @@ void main() {
   );
 
   testWidgets('a new install lands on the first launch screen', (tester) async {
-    journey.deliver(null);
     await open(tester);
     expect(find.byType(StartPage), findsOneWidget);
     expect(path(), '/start');
@@ -62,7 +61,6 @@ void main() {
   testWidgets('with no journey every path leads to first launch', (
     tester,
   ) async {
-    journey.deliver(null);
     await open(tester);
     for (final to in ['/plan', '/days/4', '/days/99', '/close', '/nowhere']) {
       router.go(to);
@@ -72,9 +70,8 @@ void main() {
   });
 
   testWidgets('starting the journey moves on to Today', (tester) async {
-    journey.deliver(null);
     await open(tester);
-    journey.deliver(begun());
+    hasBegun.value = true;
     await tester.pumpAndSettle();
     expect(find.byType(StartPage), findsNothing);
     expect(path(), '/today');
@@ -176,15 +173,6 @@ void main() {
     }
   });
 
-  testWidgets('progress on a covered page leaves it open', (tester) async {
-    await openBegun(tester);
-    unawaited(router.push('/days/8'));
-    await tester.pumpAndSettle();
-    journey.deliver(begun(firstDay: 5));
-    await tester.pumpAndSettle();
-    expect(title('Day 8'), findsOneWidget);
-  });
-
   testWidgets('opening a day outside the plan from a tab is harmless', (
     tester,
   ) async {
@@ -195,63 +183,16 @@ void main() {
     expect(title('Today'), findsOneWidget);
   });
 
-  group('a journey that cannot be read', () {
-    testWidgets('never leads to first launch', (tester) async {
-      journey.fail();
-      await open(tester);
-      expect(find.byType(StartPage), findsNothing);
-
-      journey.deliver(begun());
-      await tester.pumpAndSettle();
-      expect(path(), '/today');
-    });
-
-    testWidgets('is read again until it answers once', (tester) async {
-      journey.fail();
-      await open(tester);
-      final reads = journey.reads;
-      await tester.pump(const Duration(seconds: 1));
-      expect(journey.reads, greaterThan(reads));
-      expect(journey.listeners, 1);
-    });
-
-    testWidgets('keeps the last good value and is read again on return', (
-      tester,
-    ) async {
-      await openBegun(tester);
-      router.go('/plan');
-      await tester.pumpAndSettle();
-      journey.fail();
-      await tester.pump(const Duration(seconds: 5));
-      expect(path(), '/plan');
-      expect(journey.reads, 1);
-
-      leaveAndComeBack(tester);
-      await tester.pumpAndSettle();
-      expect(journey.reads, 2);
-      expect(journey.listeners, 1);
-      expect(path(), '/plan');
-    });
-  });
-
-  testWidgets('a healthy journey is not read again on return', (tester) async {
-    await openBegun(tester);
-    leaveAndComeBack(tester);
-    await tester.pumpAndSettle();
-    expect(journey.reads, 1);
-  });
-
-  testWidgets('the router stops following the journey with the app', (
-    tester,
-  ) async {
-    journey.fail();
-    final router = createRouter(journey: journey, totalDays: 23);
-    await tester.pump();
-    expect(journey.listeners, 1);
-    router.dispose();
-    await tester.pump(const Duration(seconds: 5));
-    leaveAndComeBack(tester);
-    expect(journey.listeners, 0);
-    expect(journey.reads, 1);
+  testWidgets('the first frame already shows the right page', (tester) async {
+    hasBegun.value = true;
+    router = createRouter(hasBegun: hasBegun, totalDays: 23);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(
+        theme: AppTheme.of(Prahar.yaman),
+        routerConfig: router,
+      ),
+    );
+    expect(title('Today'), findsOneWidget);
   });
 }

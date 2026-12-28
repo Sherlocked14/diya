@@ -44,7 +44,7 @@ void main() {
 
   Future<void> open(WidgetTester tester) async {
     await tester.pumpWidget(const DiyaApp());
-    // Once for the streams, and once for the router's own first read.
+    // Once for the answers, and once for the page that they lead to.
     await tester.pump();
     await tester.pump();
   }
@@ -77,11 +77,29 @@ void main() {
       expect(_tabs, findsOneWidget);
     });
 
-    testWidgets('a new install opens on first launch', (tester) async {
-      journey.deliver(null);
+    for (final (name, answer, page) in <(String, void Function(), Finder)>[
+      ('first launch', () => journey.deliver(null), find.text('Begin')),
+      ('Today', () => journey.deliver(begun()), _tabs),
+      ('the failure page', () => journey.fail(), _failure),
+    ]) {
+      testWidgets('the first frame drawn is already $name', (tester) async {
+        answer();
+        await tester.pumpWidget(const DiyaApp());
+        for (var i = 0; i < 10 && !isShown(tester); i++) {
+          await tester.pump();
+        }
+        expect(isShown(tester), isTrue);
+        await tester.pump();
+        expect(page, findsOneWidget);
+      });
+    }
+
+    testWidgets('the journey is read once', (tester) async {
+      journey.deliver(begun());
       await open(tester);
-      expect(isShown(tester), isTrue);
-      expect(find.byType(StartPage), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(journey.reads, 1);
+      expect(journey.listeners, 1);
     });
 
     testWidgets('closing the app while it loads leaves no frame held', (
@@ -154,6 +172,8 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(plan.loads, 2);
+      expect(journey.reads, 2);
+      expect(journey.listeners, 1);
       expect(_failure, findsOneWidget);
       expect(canRetry(tester), isTrue);
 
@@ -174,6 +194,7 @@ void main() {
       await tester.pump();
       expect(_failure, findsOneWidget);
       expect(canRetry(tester), isFalse);
+      expect(plan.listeners, 1);
       await tester.pump(const Duration(seconds: 10));
       expect(canRetry(tester), isTrue);
     });
@@ -225,6 +246,41 @@ void main() {
       final button = tester.getRect(find.text('Try again'));
       expect(button.bottom, lessThanOrEqualTo(480));
     });
+  });
+
+  testWidgets('a save whose news is lost still moves on by itself', (
+    tester,
+  ) async {
+    journey
+      ..deliver(null)
+      ..onStart = () async => journey.fail();
+    await open(tester);
+    await tester.tap(find.text('Begin'));
+    await tester.pump();
+    journey.deliverToNext(begun());
+    expect(find.byType(StartPage), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.byType(StartPage), findsNothing);
+    expect(_tabs, findsOneWidget);
+  });
+
+  testWidgets('a save that finishes after 10 seconds still moves on', (
+    tester,
+  ) async {
+    final saving = Completer<void>();
+    journey
+      ..deliver(null)
+      ..onStart = () => saving.future.then((_) => journey.deliver(begun()));
+    await open(tester);
+    await tester.tap(find.text('Begin'));
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pump();
+    expect(find.text('That could not be saved. Try again.'), findsOneWidget);
+    saving.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(StartPage), findsNothing);
+    expect(_tabs, findsOneWidget);
   });
 
   group('the hour', () {
@@ -306,6 +362,7 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     expect(moment.isClosed, isTrue);
+    expect(plan.listeners, 0);
     expect(journey.listeners, 0);
   });
 }
