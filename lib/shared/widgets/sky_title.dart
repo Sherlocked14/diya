@@ -1,78 +1,81 @@
-import 'dart:math';
-
 import 'package:diya/core/theme/theme_context.dart';
-import 'package:diya/shared/widgets/resolved_text_style.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The day's title and the raga under it, in a space of [size]. They shrink
-/// only when a word is too wide, or the lines too many, for that space.
+/// The day's title and the raga under it, for a window of [width]. Each stays
+/// on one line, so that neither can reach the sun or the hills.
 class SkyTitle extends StatelessWidget {
   const new({
     required this.title,
     required this.caption,
     required this.color,
-    required this.size,
+    required this.width,
     super.key,
   });
 
   static const _longestHero = 8;
 
+  // Shares of the window. The arch is narrower where the title is.
+  static const double _titleWidth = 228 / 380;
+  static const double _captionWidth = 272 / 380;
+
   final String title;
   final String caption;
   final Color color;
-  final Size size;
+  final double width;
 
   @override
   Widget build(BuildContext context) {
     final text = context.text;
     final isLong = title.characters.length > _longestHero;
-    final style = (isLong ? text.heroLong : text.hero).copyWith(color: color);
 
     return MergeSemantics(
-      child: SizedBox.fromSize(
-        size: size,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.topCenter,
-          child: SizedBox(
-            width: size.width,
-            child: Column(
-              children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: max(size.width, _widestWord(context, style)),
-                    ),
-                    child: Text(
-                      title,
-                      style: style,
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  caption,
-                  style: text.small.copyWith(color: color),
-                  textAlign: TextAlign.center,
-                ),
-              ],
+      child: SizedBox(
+        width: width,
+        child: Column(
+          children: [
+            _Line(
+              title,
+              style: (isLong ? text.heroLong : text.hero).copyWith(
+                color: color,
+              ),
+              width: width * _titleWidth,
+              // Already the largest text in the app, with no room for more.
+              scaler: TextScaler.noScaling,
             ),
-          ),
+            const SizedBox(height: 4),
+            _Line(
+              caption,
+              style: text.small.copyWith(color: color),
+              width: width * _captionWidth,
+              scaler: MediaQuery.textScalerOf(context),
+            ),
+          ],
         ),
       ),
     );
   }
+}
 
-  double _widestWord(BuildContext context, TextStyle style) {
-    final painter = TextPainter(
-      text: TextSpan(text: title, style: style.resolvedIn(context)),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    final width = painter.minIntrinsicWidth.ceilToDouble();
-    painter.dispose();
-    return width;
-  }
+/// One line of text, made smaller only if it is wider than [width].
+class _Line extends StatelessWidget {
+  const new(
+    this.text, {
+    required this.style,
+    required this.width,
+    required this.scaler,
+  });
+
+  final String text;
+  final TextStyle style;
+  final double width;
+  final TextScaler scaler;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(text, style: style, textScaler: scaler, softWrap: false),
+    ),
+  );
 }

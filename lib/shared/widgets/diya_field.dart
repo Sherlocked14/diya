@@ -91,7 +91,7 @@ class _DiyaFieldState extends State<DiyaField> {
               style: body.copyWith(color: colors.cream),
               decoration: InputDecoration(
                 hintText: widget.hint,
-                hintStyle: body.copyWith(color: colors.creamOver(0.68)),
+                hintStyle: body.copyWith(color: colors.creamOver(0.77)),
               ),
               inputFormatters: [?_limit],
             ),

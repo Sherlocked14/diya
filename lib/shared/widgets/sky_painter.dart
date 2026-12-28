@@ -10,8 +10,7 @@ class SkyPainter extends CustomPainter {
   /// The units every position below is written in.
   static const drawing = Size(340, 356);
 
-  /// Where the tallest full flame on the sill begins.
-  static const double flameTop = _sillTop + _lampScale;
+  static const sunRadius = 21.0;
 
   static const _sillTop = 317.0;
   static const _lampGap = 38.0;
@@ -31,7 +30,8 @@ class SkyPainter extends CustomPainter {
     (Offset(214, 212), 1.0),
   ];
 
-  static final _arch = Path()
+  @visibleForTesting
+  static final arch = Path()
     ..moveTo(34, 344)
     ..lineTo(34, 170)
     ..quadraticBezierTo(34, 146, 52, 142)
@@ -47,7 +47,9 @@ class SkyPainter extends CustomPainter {
     ..lineTo(306, 344)
     ..close();
 
-  static final _hills = [
+  /// From the farthest to the nearest.
+  @visibleForTesting
+  static final hills = [
     Path()
       ..moveTo(0, 262)
       ..quadraticBezierTo(60, 220, 118, 250)
@@ -84,11 +86,11 @@ class SkyPainter extends CustomPainter {
       ..save()
       ..scale(size.width / drawing.width)
       ..save()
-      ..clipPath(_arch);
+      ..clipPath(arch);
     _paintView(canvas);
     canvas
       ..restore()
-      ..drawPath(_arch, _outline(colors.gold, 1.8));
+      ..drawPath(arch, _outline(colors.gold, 1.8));
     _paintLamps(canvas);
     canvas.restore();
   }
@@ -112,8 +114,8 @@ class SkyPainter extends CustomPainter {
         canvas.drawCircle(center, radius, paint);
       }
     }
-    canvas.drawCircle(sky.sunAt, 21, Paint()..color = colors.sun);
-    for (final (i, hill) in _hills.indexed) {
+    canvas.drawCircle(sky.sunAt, sunRadius, Paint()..color = colors.sun);
+    for (final (i, hill) in hills.indexed) {
       canvas.drawPath(hill, Paint()..color = colors.hills[i]);
     }
   }

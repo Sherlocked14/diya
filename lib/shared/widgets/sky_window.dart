@@ -110,12 +110,7 @@ class _SkyWindowState extends State<SkyWindow> with TickerProviderStateMixin {
       aspectRatio: drawing.width / drawing.height,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final size = constraints.biggest;
-          // The design shows the window 380 wide, with the title 128 down and
-          // 50 in from each side.
-          final unit = size.width / 380;
-          final top = 128 * unit;
-          final sill = SkyPainter.flameTop * size.width / drawing.width;
+          final width = constraints.maxWidth;
           return Stack(
             children: [
               Positioned.fill(
@@ -134,15 +129,15 @@ class _SkyWindowState extends State<SkyWindow> with TickerProviderStateMixin {
                 ),
               ),
               Positioned(
-                left: 50 * unit,
-                top: top,
+                // The design shows the window 380 wide.
+                top: 128 / 380 * width,
                 child: AnimatedBuilder(
                   animation: _fade,
                   builder: (context, _) => SkyTitle(
                     title: widget.title,
                     caption: widget.prahar.caption,
                     color: _sky.colors.ink,
-                    size: Size(280 * unit, sill - top),
+                    width: width,
                   ),
                 ),
               ),

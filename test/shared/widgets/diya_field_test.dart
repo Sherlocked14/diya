@@ -1,11 +1,15 @@
 import 'dart:math';
 
+import 'package:diya/core/theme/diya_colors.dart';
+import 'package:diya/core/time/prahar.dart';
 import 'package:diya/shared/widgets/diya_field.dart';
 import 'package:diya/shared/widgets/focus_ring.dart';
 import 'package:diya/shared/widgets/rune_limit_formatter.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../helpers/contrast.dart';
 import '../../helpers/pump_diya.dart';
 
 TextEditingValue _value(String text, {TextRange composing = TextRange.empty}) =>
@@ -26,6 +30,7 @@ void main() {
     int lines = 1,
     double textScale = 1,
     bool reduceMotion = false,
+    Prahar prahar = Prahar.bhairav,
   }) => pumpDiya(
     tester,
     Column(
@@ -41,6 +46,7 @@ void main() {
     ),
     textScale: textScale,
     reduceMotion: reduceMotion,
+    prahar: prahar,
   );
 
   testWidgets('its label is read, and its hint is seen', (tester) async {
@@ -61,6 +67,23 @@ void main() {
         .getSemantics(find.byType(EditableText))
         .getSemanticsData();
     expect((typed.label, typed.value), ('Notes', 'Hello'));
+  });
+
+  testWidgets('its hint can be read at every hour', (tester) async {
+    for (final prahar in Prahar.values) {
+      await pump(tester, prahar: prahar);
+      await tester.pump();
+      final hint = tester
+          .renderObject<RenderParagraph>(find.text('Anything worth keeping'))
+          .text
+          .style!
+          .color!;
+      expect(
+        contrast(hint, DiyaColors.of(prahar).field),
+        greaterThanOrEqualTo(4.5),
+        reason: prahar.name,
+      );
+    }
   });
 
   testWidgets('it is at least 48 high, or as high as its lines', (

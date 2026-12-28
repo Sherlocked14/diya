@@ -15,11 +15,11 @@ final class Sky extends Equatable {
   factory of(Prahar prahar) {
     final (sunAt, starOpacity) = switch (prahar) {
       Prahar.malkauns => (const Offset(198, 80), 1.0),
-      Prahar.lalit => (const Offset(262, 206), 0.6),
-      Prahar.bhairav => (const Offset(96, 222), 0.0),
-      Prahar.todi => (const Offset(78, 186), 0.0),
+      Prahar.lalit => (const Offset(238, 231), 0.6),
+      Prahar.bhairav => (const Offset(96, 225), 0.0),
+      Prahar.todi => (const Offset(130, 94), 0.0),
       Prahar.sarang => (const Offset(170, 86), 0.0),
-      Prahar.bhimpalasi => (const Offset(258, 190), 0.0),
+      Prahar.bhimpalasi => (const Offset(230, 217), 0.0),
       Prahar.yaman => (const Offset(250, 226), 0.0),
       Prahar.bihag => (const Offset(140, 82), 0.85),
     };
