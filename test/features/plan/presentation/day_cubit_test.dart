@@ -276,50 +276,98 @@ void main() {
       });
     });
 
-    test('are saved one at a time and in order', () {
+    /// Makes every save wait to be ended by the test.
+    List<Completer<void>> holdSaves() {
+      final saving = <Completer<void>>[];
+      journey.onSave = () {
+        saving.add(Completer());
+        return saving.last.future;
+      };
+      return saving;
+    }
+
+    void failNow(Completer<void> save) =>
+        save.completeError(Exception('disk full'));
+
+    test('are sent in order, without waiting for the one before', () {
       inTime((time, cubit) {
-        final saving = <Completer<void>>[];
-        journey.onSave = () {
-          saving.add(Completer());
-          return saving.last.future;
-        };
+        final saving = holdSaves();
         for (final text in ['a', 'ab', 'abc']) {
           cubit.noteChanged(text);
           time.elapse(const Duration(milliseconds: 500));
         }
-        expect(journey.saves, [saved('a')]);
-        // Still being typed, so it waits for its own pause.
-        cubit.noteChanged('abcd');
-        saving[0].complete();
-        time.flushMicrotasks();
-        expect(journey.saves, [saved('a'), saved('abc')]);
-        saving[1].complete();
-        time.elapse(const Duration(milliseconds: 500));
-        expect(journey.saves, [saved('a'), saved('abc'), saved('abcd')]);
-        saving[2].complete();
+        expect(journey.saves, [saved('a'), saved('ab'), saved('abc')]);
+        // The last one is on its way, so it is not sent twice.
+        unawaited(cubit.flush());
+        expect(journey.saves, hasLength(3));
+        for (final save in saving) {
+          save.complete();
+        }
       });
     });
 
-    test('flush ends when the last text is saved', () {
+    test('typed back during a save are sent again', () {
       inTime((time, cubit) {
-        final saving = <Completer<void>>[];
-        journey.onSave = () {
-          saving.add(Completer());
-          return saving.last.future;
-        };
-        var isDone = false;
-        cubit.noteChanged('a');
-        unawaited(cubit.flush());
-        cubit.noteChanged('ab');
-        unawaited(cubit.flush().then((_) => isDone = true));
-        saving[0].complete();
-        time.flushMicrotasks();
-        expect(isDone, isFalse);
-        saving[1].complete();
-        time.flushMicrotasks();
-        expect(isDone, isTrue);
+        final saving = holdSaves();
+        for (final text in ['a', '']) {
+          cubit.noteChanged(text);
+          unawaited(cubit.flush());
+        }
+        expect(journey.saves, [saved('a'), saved('')]);
+        for (final save in saving) {
+          save.complete();
+        }
       });
     });
+
+    for (final order in [
+      [0, 1],
+      [1, 0],
+    ]) {
+      test('flush ends when everything sent has finished, in the order '
+          '$order', () {
+        inTime((time, cubit) {
+          final saving = holdSaves();
+          var done = 0;
+          cubit.noteChanged('a');
+          unawaited(cubit.flush());
+          cubit.noteChanged('ab');
+          unawaited(cubit.flush().then((_) => done++));
+          // Nothing new to send, but there is something to wait for.
+          unawaited(cubit.flush().then((_) => done++));
+          saving[order.first].complete();
+          time.flushMicrotasks();
+          expect(done, 0);
+          saving[order.last].complete();
+          time.flushMicrotasks();
+          expect(done, 2);
+        });
+      });
+    }
+
+    for (final isNewestSaved in [true, false]) {
+      test('an older result says nothing once the newest has '
+          '${isNewestSaved ? 'been saved' : 'failed'}', () {
+        inTime((time, cubit) {
+          final saving = holdSaves();
+          for (final text in ['a', 'ab']) {
+            cubit.noteChanged(text);
+            unawaited(cubit.flush());
+          }
+          isNewestSaved ? saving[1].complete() : failNow(saving[1]);
+          time.flushMicrotasks();
+          expect(ready(cubit).hasFailed, !isNewestSaved);
+          isNewestSaved ? failNow(saving[0]) : saving[0].complete();
+          time.flushMicrotasks();
+          expect(ready(cubit).hasFailed, !isNewestSaved);
+
+          // Only a text whose own save failed is sent again.
+          unawaited(cubit.flush());
+          expect(journey.saves, hasLength(isNewestSaved ? 2 : 3));
+          if (!isNewestSaved) saving[2].complete();
+        });
+      });
+    }
 
     test('that could not be saved are told and tried again', () {
       inTime((time, cubit) {
@@ -344,30 +392,27 @@ void main() {
       });
     });
 
-    test('put back as saved after a failure need no saving', () {
+    test('put back as they were after a failure clear the message', () {
       inTime((time, cubit) {
         journey.onSave = broken;
         cubit.noteChanged('a');
         time.elapse(const Duration(milliseconds: 500));
+        journey.onSave = () async {};
         cubit.noteChanged('');
         time.elapse(const Duration(milliseconds: 500));
-        expect(journey.saves, hasLength(1));
         expect(ready(cubit).hasFailed, isFalse);
       });
     });
 
-    test('are tried again when asked during a save that fails', () {
+    test('that failed as the page was left are tried again as it closes', () {
       inTime((time, cubit) {
-        final first = Completer<void>();
-        journey.onSave = () => first.future;
+        journey.onSave = broken;
         cubit.noteChanged('a');
         unawaited(cubit.flush());
-        unawaited(cubit.flush());
-        journey.onSave = () async {};
-        first.completeError(Exception('disk full'));
         time.flushMicrotasks();
+        journey.onSave = () async {};
+        unawaited(cubit.close());
         expect(journey.saves, [saved('a'), saved('a')]);
-        expect(ready(cubit).hasFailed, isFalse);
       });
     });
 
@@ -398,25 +443,17 @@ void main() {
         Bloc.observer = observer;
         addTearDown(() => Bloc.observer = const _Silent());
         final cubit = await showing();
-        final saving = <Completer<void>>[];
-        journey.onSave = () {
-          saving.add(Completer());
-          return saving.last.future;
-        };
+        final saving = holdSaves();
         cubit.noteChanged('a');
         unawaited(cubit.flush());
         cubit.noteChanged('ab');
         final states = <DayState>[];
         cubit.stream.listen(states.add);
         await cubit.close();
-        expect(journey.saves, [saved('a')]);
+        expect(journey.saves, [saved('a'), saved('ab')]);
 
         saving[0].complete();
-        await pumpEventQueue();
-        expect(journey.saves, [saved('a'), saved('ab')]);
-        isBroken
-            ? saving[1].completeError(Exception('disk full'))
-            : saving[1].complete();
+        isBroken ? failNow(saving[1]) : saving[1].complete();
         await pumpEventQueue();
         expect(states, isEmpty);
         expect(observer.errors, hasLength(isBroken ? 1 : 0));

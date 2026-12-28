@@ -1,16 +1,17 @@
 import 'dart:async';
 
-/// Saves a text while it is being typed: when typing pauses, one save at a time
-/// and in order, so that an old text never replaces a newer one.
+/// Saves a text while it is being typed, each time typing pauses.
+///
+/// A new text is sent without waiting for the save before it, so that whoever
+/// reads next finds the newest one. [save] has to keep the texts in order.
 class TextSaver {
   new({
     required String saved,
     required this.save,
     required this.onSettled,
     required this.onError,
-  }) : _saved = saved,
-       _typed = saved,
-       _asked = saved;
+  }) : _typed = saved,
+       _sent = saved;
 
   static const _pause = Duration(milliseconds: 500);
 
@@ -22,20 +23,18 @@ class TextSaver {
   /// Told why a save failed.
   final void Function(Object error, StackTrace stackTrace) onError;
 
-  String _saved;
   String _typed;
 
-  /// The text to save next, which may be older than what is being typed.
-  String _asked;
+  /// The newest text sent, or null if its save failed.
+  String? _sent;
 
+  int _sends = 0;
   Timer? _untilPause;
-  bool _isAsked = false;
-  bool _isSaving = false;
-  Future<void> _saving = Future.value();
+  Future<void> _allSent = Future.value();
 
   bool _hasFailed = false;
 
-  /// Whether the last save failed.
+  /// Whether the newest save failed. It keeps its value while one is running.
   bool get hasFailed => _hasFailed;
 
   void changed(String text) {
@@ -44,30 +43,29 @@ class TextSaver {
     _untilPause = Timer(_pause, () => unawaited(flush()));
   }
 
-  /// Saves what has been typed without waiting for a pause.
+  /// Sends what has been typed without waiting for a pause. Completes when
+  /// everything sent so far has finished.
   Future<void> flush() {
     _untilPause?.cancel();
-    _asked = _typed;
-    _isAsked = true;
-    if (!_isSaving) _saving = _saveAsked();
-    return _saving;
+    if (_typed != _sent) {
+      _allSent = Future.wait([_allSent, _send(_sent = _typed, ++_sends)]);
+    }
+    return _allSent;
   }
 
-  Future<void> _saveAsked() async {
-    _isSaving = true;
-    while (_isAsked) {
-      _isAsked = false;
-      final text = _asked;
-      try {
-        if (text != _saved) await save(text);
-        _saved = text;
-        _hasFailed = false;
-      } on Object catch (error, stackTrace) {
+  Future<void> _send(String text, int number) async {
+    // Only the newest save says whether what was typed is safe.
+    bool isNewest() => number == _sends;
+    try {
+      await save(text);
+      if (isNewest()) _hasFailed = false;
+    } on Object catch (error, stackTrace) {
+      if (isNewest()) {
         _hasFailed = true;
-        onError(error, stackTrace);
+        _sent = null;
       }
-      onSettled();
+      onError(error, stackTrace);
     }
-    _isSaving = false;
+    onSettled();
   }
 }

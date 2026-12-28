@@ -149,4 +149,45 @@ void main() {
     await settle(tester);
     expect(find.text(planDay(9).verse.meaning), findsOneWidget);
   });
+
+  testWidgets('two quick taps open one page, and it can be opened again', (
+    tester,
+  ) async {
+    await beginOnDay8(tester);
+    await launch(tester);
+    for (final (link, inside) in [
+      ('Open the day’s page', 'Back'),
+      ('Mirza Ghalib', 'Back'),
+      ('Close the day', 'Close the day'),
+    ]) {
+      final target = find.descendant(
+        of: find.byType(TodayPage),
+        matching: find.text(link),
+      );
+      for (final isNextFrame in [false, true]) {
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        final at = tester.getCenter(target);
+        await tester.tapAt(at);
+        if (isNextFrame) await tester.pump();
+        await tester.tapAt(at);
+        await settle(tester);
+        expect(find.byType(TodayPage), findsNothing, reason: link);
+        expect(find.text(inside), findsOneWidget, reason: link);
+
+        // One step back is Today again.
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        expect(find.byType(TodayPage), findsOneWidget, reason: link);
+
+        // While the page is still sliding away.
+        await tester.tapAt(tester.getCenter(target));
+        await settle(tester);
+        expect(find.byType(TodayPage), findsNothing, reason: link);
+        await tester.binding.handlePopRoute();
+        await settle(tester);
+        expect(find.byType(TodayPage), findsOneWidget, reason: link);
+      }
+    }
+  });
 }

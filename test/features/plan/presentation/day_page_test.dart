@@ -450,6 +450,17 @@ void main() {
       expect(journey.saves, [saved('')]);
     });
 
+    testWidgets('keep the spaces and line breaks at both ends', (tester) async {
+      const text = ' \n  one\n\n two \n ';
+      await open(tester);
+      await tester.enterText(field, text);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(journey.saves, [saved(text)]);
+
+      await open(tester, progress: begun(firstDay: 8, notes: {8: text}));
+      expect(typed(tester), text);
+    });
+
     testWidgets('can still be written on a closed day', (tester) async {
       await open(
         tester,
