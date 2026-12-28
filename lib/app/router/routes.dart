@@ -1,0 +1,164 @@
+import 'package:diya/app/injection.dart';
+import 'package:diya/app/router/tab_shell.dart';
+import 'package:diya/core/theme/space.dart';
+import 'package:diya/core/theme/theme_context.dart';
+import 'package:diya/features/journey/presentation/cubits/start_cubit.dart';
+import 'package:diya/features/journey/presentation/pages/start_page.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+part 'routes.g.dart';
+
+final rootNavigatorKey = GlobalKey<NavigatorState>();
+
+@TypedStatefulShellRoute<TabsRoute>(
+  branches: [
+    TypedStatefulShellBranch<TodayBranch>(
+      routes: [TypedGoRoute<TodayRoute>(path: '/today')],
+    ),
+    TypedStatefulShellBranch<PlanBranch>(
+      routes: [TypedGoRoute<PlanRoute>(path: '/plan')],
+    ),
+    TypedStatefulShellBranch<GoalsBranch>(
+      routes: [TypedGoRoute<GoalsRoute>(path: '/goals')],
+    ),
+    TypedStatefulShellBranch<RecordBranch>(
+      routes: [TypedGoRoute<RecordRoute>(path: '/record')],
+    ),
+  ],
+)
+class TabsRoute extends StatefulShellRouteData {
+  const new();
+
+  @override
+  Widget builder(
+    BuildContext context,
+    GoRouterState state,
+    StatefulNavigationShell navigationShell,
+  ) => TabShell(navigationShell);
+}
+
+class TodayBranch extends StatefulShellBranchData {
+  const new();
+}
+
+class PlanBranch extends StatefulShellBranchData {
+  const new();
+}
+
+class GoalsBranch extends StatefulShellBranchData {
+  const new();
+}
+
+class RecordBranch extends StatefulShellBranchData {
+  const new();
+}
+
+class TodayRoute extends GoRouteData with $TodayRoute {
+  const new();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      const _Unbuilt('Today');
+}
+
+class PlanRoute extends GoRouteData with $PlanRoute {
+  const new();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      const _Unbuilt('Plan');
+}
+
+class GoalsRoute extends GoRouteData with $GoalsRoute {
+  const new();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      const _Unbuilt('Goals');
+}
+
+class RecordRoute extends GoRouteData with $RecordRoute {
+  const new();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      const _Unbuilt('Record');
+}
+
+// The routes below cover the tabs. Open them with push, so that the system back
+// button returns to the tab underneath.
+
+@TypedGoRoute<DayRoute>(path: '/days/:number')
+class DayRoute extends GoRouteData with $DayRoute {
+  const new(this.number);
+
+  static final GlobalKey<NavigatorState> $parentNavigatorKey = rootNavigatorKey;
+
+  final int number;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      _Unbuilt('Day $number');
+}
+
+@TypedGoRoute<VerseRoute>(path: '/days/:number/verse')
+class VerseRoute extends GoRouteData with $VerseRoute {
+  const new(this.number);
+
+  static final GlobalKey<NavigatorState> $parentNavigatorKey = rootNavigatorKey;
+
+  final int number;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      const _Unbuilt('Verse');
+}
+
+@TypedGoRoute<CloseDayRoute>(path: '/close')
+class CloseDayRoute extends GoRouteData with $CloseDayRoute {
+  const new();
+
+  static final GlobalKey<NavigatorState> $parentNavigatorKey = rootNavigatorKey;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      const _Unbuilt('Close the day');
+}
+
+@TypedGoRoute<StartRoute>(path: '/start')
+class StartRoute extends GoRouteData with $StartRoute {
+  const new();
+
+  static final GlobalKey<NavigatorState> $parentNavigatorKey = rootNavigatorKey;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => BlocProvider(
+    create: (_) => StartCubit(getIt(), getIt()),
+    child: const StartPage(),
+  );
+}
+
+/// Stands in for a page that a later task builds. Delete it with its last use.
+class _Unbuilt extends StatelessWidget {
+  const new(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.xl,
+          vertical: Space.l,
+        ),
+        child: Semantics(
+          header: true,
+          child: Text(title, style: context.text.title),
+        ),
+      ),
+    ),
+  );
+}

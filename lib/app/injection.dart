@@ -5,6 +5,7 @@ import 'package:diya/features/goals/domain/repositories/goals_repository.dart';
 import 'package:diya/features/journey/data/datasources/journey_local_data_source.dart';
 import 'package:diya/features/journey/data/repositories/journey_repository_impl.dart';
 import 'package:diya/features/journey/domain/repositories/journey_repository.dart';
+import 'package:diya/features/journey/domain/usecases/start_journey.dart';
 import 'package:diya/features/plan/data/datasources/plan_asset_source.dart';
 import 'package:diya/features/plan/data/plan_day_codec_impl.dart';
 import 'package:diya/features/plan/data/repositories/plan_repository_impl.dart';
@@ -32,6 +33,7 @@ Future<void> configureDependencies() async {
     ..registerLazySingleton<JourneyRepository>(
       () => JourneyRepositoryImpl(JourneyLocalDataSource(getIt()), getIt()),
     )
+    ..registerLazySingleton(() => StartJourney(getIt()))
     ..registerLazySingleton<GoalsRepository>(
       () => GoalsRepositoryImpl(GoalsLocalDataSource(getIt())),
     );
