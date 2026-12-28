@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:diya/app/injection.dart';
 import 'package:diya/app/router/tab_shell.dart';
 import 'package:diya/core/theme/space.dart';
 import 'package:diya/core/theme/theme_context.dart';
 import 'package:diya/features/journey/presentation/cubits/start_cubit.dart';
+import 'package:diya/features/journey/presentation/cubits/today_cubit.dart';
 import 'package:diya/features/journey/presentation/pages/start_page.dart';
+import 'package:diya/features/journey/presentation/pages/today_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,8 +63,14 @@ class TodayRoute extends GoRouteData with $TodayRoute {
   const new();
 
   @override
-  Widget build(BuildContext context, GoRouterState state) =>
-      const _Unbuilt('Today');
+  Widget build(BuildContext context, GoRouterState state) => BlocProvider(
+    create: (context) => TodayCubit(getIt(), getIt(), context.read()),
+    child: TodayPage(
+      onOpenDay: (day) => unawaited(DayRoute(day).push<void>(context)),
+      onOpenVerse: (day) => unawaited(VerseRoute(day).push<void>(context)),
+      onCloseDay: () => unawaited(const CloseDayRoute().push<void>(context)),
+    ),
+  );
 }
 
 class PlanRoute extends GoRouteData with $PlanRoute {

@@ -63,7 +63,8 @@ class _DiyaAppState extends State<DiyaApp> {
         _router = createRouter(hasBegun: hasBegun, totalDays: totalDays);
       }
     });
-    // By the next frame the page has been built once and has its data.
+    // By the next frame the page has been built once. Today still has to read
+    // its progress, which leaves the wall empty for a moment.
     WidgetsBinding.instance.addPostFrameCallback((_) => _releaseFirstFrame());
   }
 

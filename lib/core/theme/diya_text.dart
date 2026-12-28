@@ -11,6 +11,7 @@ class DiyaText extends ThemeExtension<DiyaText> with Equatable {
     required this.title,
     required this.section,
     required this.body,
+    required this.target,
     required this.small,
     required this.verseHindi,
     required this.verseHindiBelow,
@@ -50,6 +51,13 @@ class DiyaText extends ThemeExtension<DiyaText> with Equatable {
     body: TextStyle(
       fontFamily: _mukta,
       fontSize: 16,
+      height: 1.5,
+      letterSpacing: 0,
+      fontWeight: FontWeight.w400,
+    ),
+    target: TextStyle(
+      fontFamily: _mukta,
+      fontSize: 17,
       height: 1.5,
       letterSpacing: 0,
       fontWeight: FontWeight.w400,
@@ -96,6 +104,10 @@ class DiyaText extends ThemeExtension<DiyaText> with Equatable {
   final TextStyle title;
   final TextStyle section;
   final TextStyle body;
+
+  /// Something to do today, beside its lamp.
+  final TextStyle target;
+
   final TextStyle small;
   final TextStyle verseHindi;
 
@@ -112,6 +124,7 @@ class DiyaText extends ThemeExtension<DiyaText> with Equatable {
     TextStyle? title,
     TextStyle? section,
     TextStyle? body,
+    TextStyle? target,
     TextStyle? small,
     TextStyle? verseHindi,
     TextStyle? verseHindiBelow,
@@ -122,6 +135,7 @@ class DiyaText extends ThemeExtension<DiyaText> with Equatable {
     title: title ?? this.title,
     section: section ?? this.section,
     body: body ?? this.body,
+    target: target ?? this.target,
     small: small ?? this.small,
     verseHindi: verseHindi ?? this.verseHindi,
     verseHindiBelow: verseHindiBelow ?? this.verseHindiBelow,
@@ -138,6 +152,7 @@ class DiyaText extends ThemeExtension<DiyaText> with Equatable {
       title: mix(title, other.title),
       section: mix(section, other.section),
       body: mix(body, other.body),
+      target: mix(target, other.target),
       small: mix(small, other.small),
       verseHindi: mix(verseHindi, other.verseHindi),
       verseHindiBelow: mix(verseHindiBelow, other.verseHindiBelow),
@@ -152,6 +167,7 @@ class DiyaText extends ThemeExtension<DiyaText> with Equatable {
     title,
     section,
     body,
+    target,
     small,
     verseHindi,
     verseHindiBelow,

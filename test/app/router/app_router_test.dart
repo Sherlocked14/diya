@@ -4,10 +4,14 @@ import 'package:diya/app/injection.dart';
 import 'package:diya/app/router/app_router.dart';
 import 'package:diya/app/router/routes.dart';
 import 'package:diya/core/theme/app_theme.dart';
+import 'package:diya/core/time/moment_cubit.dart';
 import 'package:diya/core/time/prahar.dart';
+import 'package:diya/features/journey/domain/repositories/journey_repository.dart';
 import 'package:diya/features/journey/domain/usecases/start_journey.dart';
 import 'package:diya/features/journey/presentation/pages/start_page.dart';
+import 'package:diya/features/journey/presentation/pages/today_page.dart';
 import 'package:diya/features/plan/domain/repositories/plan_repository.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,7 +28,10 @@ void main() {
     addTearDown(hasBegun.dispose);
     getIt
       ..registerSingleton<PlanRepository>(FakePlanRepository()..deliver())
-      ..registerSingleton(StartJourney(FakeJourneyRepository()));
+      ..registerSingleton<JourneyRepository>(
+        FakeJourneyRepository()..deliver(begun()),
+      )
+      ..registerSingleton(StartJourney(getIt()));
   });
   tearDown(getIt.reset);
 
@@ -32,9 +39,12 @@ void main() {
     router = createRouter(hasBegun: hasBegun, totalDays: 23);
     addTearDown(router.dispose);
     await tester.pumpWidget(
-      MaterialApp.router(
-        theme: AppTheme.of(Prahar.yaman),
-        routerConfig: router,
+      BlocProvider(
+        create: (_) => MomentCubit(),
+        child: MaterialApp.router(
+          theme: AppTheme.of(Prahar.yaman),
+          routerConfig: router,
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -180,7 +190,7 @@ void main() {
     unawaited(router.push('/days/99'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(title('Today'), findsOneWidget);
+    expect(find.byType(TodayPage), findsOneWidget);
   });
 
   testWidgets('the first frame already shows the right page', (tester) async {
@@ -188,11 +198,14 @@ void main() {
     router = createRouter(hasBegun: hasBegun, totalDays: 23);
     addTearDown(router.dispose);
     await tester.pumpWidget(
-      MaterialApp.router(
-        theme: AppTheme.of(Prahar.yaman),
-        routerConfig: router,
+      BlocProvider(
+        create: (_) => MomentCubit(),
+        child: MaterialApp.router(
+          theme: AppTheme.of(Prahar.yaman),
+          routerConfig: router,
+        ),
       ),
     );
-    expect(title('Today'), findsOneWidget);
+    expect(find.byType(TodayPage), findsOneWidget);
   });
 }

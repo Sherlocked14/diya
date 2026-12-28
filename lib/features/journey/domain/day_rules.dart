@@ -39,6 +39,7 @@ JourneyStatus evaluateJourney({
 
   return JourneyStatus(
     position: position,
+    totalDays: totalDays,
     calendarDay: calendarDay,
     drift: calendarDay - position,
     isResting: isResting,

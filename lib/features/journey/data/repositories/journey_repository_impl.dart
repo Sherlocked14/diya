@@ -5,6 +5,7 @@ import 'package:diya/features/journey/data/datasources/journey_local_data_source
 import 'package:diya/features/journey/domain/entities/day_log.dart';
 import 'package:diya/features/journey/domain/entities/journey_progress.dart';
 import 'package:diya/features/journey/domain/repositories/journey_repository.dart';
+import 'package:diya/features/journey/domain/target_rules.dart';
 import 'package:diya/features/plan/domain/entities/plan.dart';
 import 'package:diya/features/plan/domain/plan_day_codec.dart';
 
@@ -94,9 +95,12 @@ class JourneyRepositoryImpl implements JourneyRepository {
       line: row.line,
       closedOn: row.closedOn,
       snapshot: snapshot,
-      unlit: snapshot == null
-          ? const {}
-          : _unlitIn(snapshot, lit: lit, read: read),
+      unlit: {
+        if (snapshot != null)
+          for (final target in snapshot.targets)
+            if (!isTargetLit(target, day: snapshot, lit: lit, read: read))
+              target.id,
+      },
     );
   }
 
@@ -108,17 +112,4 @@ class JourneyRepositoryImpl implements JourneyRepository {
       Err() => null,
     },
   };
-
-  Set<String> _unlitIn(
-    PlanDay day, {
-    required Set<String> lit,
-    required Set<String> read,
-  }) {
-    final isAllRead = day.reading.every((item) => read.contains(item.id));
-    return {
-      for (final target in day.targets)
-        if (target.followsReading ? !isAllRead : !lit.contains(target.id))
-          target.id,
-    };
-  }
 }

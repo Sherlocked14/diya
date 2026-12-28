@@ -21,6 +21,7 @@ void main() {
                 text.title,
                 text.section,
                 text.body,
+                text.target,
                 text.small,
                 text.verseHindi,
                 text.verseHindiBelow,
@@ -38,7 +39,7 @@ void main() {
         line.text.style!.letterSpacing ?? 0,
     ];
 
-    expect(spacings, hasLength(10));
+    expect(spacings, hasLength(11));
     expect(spacings, everyElement(0));
   });
 }

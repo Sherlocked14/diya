@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:diya/core/time/app_date.dart';
+import 'package:diya/features/journey/domain/entities/day_log.dart';
 import 'package:diya/features/journey/domain/entities/journey_progress.dart';
 import 'package:diya/features/journey/domain/repositories/journey_repository.dart';
 import 'package:diya/features/plan/domain/entities/plan.dart';
@@ -65,6 +66,12 @@ class FakeJourneyRepository extends Fake implements JourneyRepository {
   /// What [start] does after it is recorded.
   Future<void> Function() onStart = () async {};
 
+  /// Every call to [setLit], [setRead] and [beginEarly], in order.
+  final List<Object> saves = [];
+
+  /// What those calls do after they are recorded.
+  Future<void> Function() onSave = () async {};
+
   void deliver(JourneyProgress? progress) => _tell((to) => to.add(progress));
 
   /// Answers whoever listens next, telling nobody who listens now.
@@ -91,15 +98,60 @@ class FakeJourneyRepository extends Fake implements JourneyRepository {
     starts.add((firstDay: firstDay, on: on));
     return onStart();
   }
+
+  @override
+  Future<void> setLit(int day, String targetId, {required bool lit}) =>
+      _save((day: day, target: targetId, lit: lit));
+
+  @override
+  Future<void> setRead(int day, Set<String> itemIds, {required bool read}) =>
+      _save((day: day, items: itemIds.join(' '), read: read));
+
+  @override
+  Future<void> beginEarly(int day) => _save((begun: day));
+
+  Future<void> _save(Object call) {
+    saves.add(call);
+    return onSave();
+  }
 }
 
-/// A journey that began on [firstDay] and has nothing recorded.
-JourneyProgress begun({int firstDay = 4}) => JourneyProgress(
+/// A journey that began on [firstDay] on 1 January, with nothing recorded but
+/// what is given.
+JourneyProgress begun({
+  int firstDay = 4,
+  Map<int, DayLog> logs = const {},
+  Set<int> begunEarly = const {},
+  Map<int, Set<String>> lit = const {},
+  Map<int, Set<String>> read = const {},
+}) => JourneyProgress(
   startedOn: const AppDate(2027, 1, 1),
   firstDay: firstDay,
-  logs: const {},
-  begunEarly: const {},
-  litTargets: const {},
-  readItems: const {},
+  logs: logs,
+  begunEarly: begunEarly,
+  litTargets: lit,
+  readItems: read,
   notes: const {},
+);
+
+/// The record of day [day], closed on [on] in January. Without a [copy], the
+/// saved one could not be read.
+DayLog closedLog(int day, {required int on, PlanDay? copy}) => DayLog(
+  day: day,
+  hours: 8,
+  line: '',
+  closedOn: AppDate(2027, 1, on),
+  snapshot: copy,
+  unlit: const {},
+);
+
+/// The bundled plan with [day] in place of its own.
+Plan planWith(PlanDay day) => Plan(
+  formatVersion: 1,
+  revision: 2,
+  phases: const [],
+  days: [
+    for (final old in FakePlanRepository.bundled.days)
+      if (old.number == day.number) day else old,
+  ],
 );
