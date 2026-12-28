@@ -32,10 +32,15 @@ class FakePlanRepository extends Fake implements PlanRepository {
 
   void deliver([Plan? plan]) => _changes.add(_current = plan ?? bundled);
 
+  void fail() => _changes.addError(StateError('unreadable'));
+
   @override
   Stream<Plan> watch() => Stream.multi((listener) {
     if (_current case final plan?) listener.add(plan);
-    final changes = _changes.stream.listen(listener.add);
+    final changes = _changes.stream.listen(
+      listener.add,
+      onError: listener.addError,
+    );
     listeners++;
     listener.onCancel = () {
       listeners--;

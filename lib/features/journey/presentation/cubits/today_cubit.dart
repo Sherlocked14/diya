@@ -35,6 +35,8 @@ class TodayCubit extends Cubit<TodayState> {
   /// The day whose last save failed.
   int? _failedDay;
 
+  int _failures = 0;
+
   /// Reads everything again, if it could not be read at first.
   void retry() {
     if (state is! TodayFailed) return;
@@ -69,6 +71,7 @@ class TodayCubit extends Cubit<TodayState> {
   void _listen() {
     _planChanges = _plans.watch().listen((plan) {
       _plan = plan;
+      _forgetSaved();
       _show();
     }, onError: _keepLast);
     _journeyChanges = _journey.watch().listen(_remember, onError: _keepLast);
@@ -77,9 +80,11 @@ class TodayCubit extends Cubit<TodayState> {
   void _remember(JourneyProgress? progress) {
     if (progress == null) return;
     _progress = progress;
-    _wishes.removeWhere((_, wish) => wish.isSaved);
+    _forgetSaved();
     _show();
   }
+
+  void _forgetSaved() => _wishes.removeWhere((_, wish) => wish.isSaved);
 
   void _keepLast(Object error, StackTrace stackTrace) {
     addError(error, stackTrace);
@@ -92,6 +97,7 @@ class TodayCubit extends Cubit<TodayState> {
     PlanDay day,
     PlanTarget target,
   ) async {
+    final failuresBefore = _failures;
     try {
       if (target.followsReading) {
         final items = {for (final item in day.reading) item.id};
@@ -100,14 +106,23 @@ class TodayCubit extends Cubit<TodayState> {
         await _journey.setLit(day.number, target.id, lit: wish.lit);
       }
       wish.isSaved = true;
-      _failedDay = null;
+      // A save that was already under way says nothing about a later failure.
+      if (_failures == failuresBefore) _failedDay = null;
+      // Two taps can leave everything as it was, and then no news follows. A
+      // wish left behind would turn the next tap around.
+      if (_isLit(target, day) == wish.lit) _forget(key, wish);
     } on Object catch (error, stackTrace) {
+      _failures++;
       _failedDay = day.number;
-      // Unless a later tap has replaced it.
-      if (_wishes[key] == wish) _wishes.remove(key);
+      _forget(key, wish);
       addError(error, stackTrace);
     }
     _show();
+  }
+
+  /// Forgets [wish] unless a later tap has replaced it.
+  void _forget(_LampKey key, _Wish wish) {
+    if (_wishes[key] == wish) _wishes.remove(key);
   }
 
   bool _isLit(PlanTarget target, PlanDay day) => isTargetLit(

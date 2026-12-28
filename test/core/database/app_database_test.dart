@@ -268,6 +268,36 @@ void main() {
         });
       });
 
+      test('leaves a change during the second try with one of its own', () {
+        fakeAsync((async) {
+          final tries = [for (var i = 0; i < 4; i++) Completer<void>()];
+          var reads = 0;
+          final listening = db
+              .watchTogether([db.notes], () => tries[reads++].future)
+              .listen((_) {}, onError: (_) {});
+          void fail(int i) {
+            tries[i].completeError(StateError('broken'));
+            async.elapse(Duration.zero);
+          }
+
+          async.elapse(Duration.zero);
+          fail(0);
+          async.elapse(const Duration(seconds: 1));
+          expect(reads, 2);
+          db.markTablesUpdated([db.notes]);
+          async.elapse(Duration.zero);
+          fail(1);
+          expect(reads, 3);
+          fail(2);
+          async.elapse(const Duration(seconds: 1));
+          expect(reads, 4);
+          fail(3);
+          async.elapse(const Duration(minutes: 1));
+          expect(reads, 4);
+          unawaited(listening.cancel());
+        });
+      });
+
       test('is not tried again for a listener that has left', () {
         afterFailing((async, listening) {
           expect(async.pendingTimers, isNotEmpty);

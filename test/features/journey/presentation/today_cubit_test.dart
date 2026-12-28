@@ -29,6 +29,18 @@ void main() {
   final [item1, item2, item3] = [for (final item in day8.reading) item.id];
   final all = [item1, item2, item3].join(' ');
 
+  /// Day 8 with one more thing to read.
+  final longerDay8 = planDay(
+    8,
+    changes: {
+      'reading': [
+        for (final PlanItem(:id, :text) in day8.reading)
+          {'id': id, 'text': text},
+        {'id': 'd08-new', 'text': 'New'},
+      ],
+    },
+  );
+
   late FakePlanRepository plan;
   late FakeJourneyRepository journey;
   late DateTime now;
@@ -182,6 +194,27 @@ void main() {
       ],
       verify: (_) => expect(journey.saves, isEmpty),
     );
+
+    test('lamps are lit only by the records of their own day', () async {
+      plan.deliver();
+      journey.deliver(
+        begun(
+          firstDay: 8,
+          lit: {
+            8: {'d08-push'},
+            9: {'d08-build'},
+          },
+          read: {
+            8: {item1},
+            9: {item1, item2, item3},
+          },
+        ),
+      );
+      final cubit = create();
+      addTearDown(cubit.close);
+      await pumpEventQueue();
+      expect(lit(cubit), [false, false, false, false, true]);
+    });
 
     test('the open day follows the plan', () async {
       final cubit = await showing();
@@ -405,6 +438,16 @@ void main() {
       expect(cubit.toggleTarget(build), isTrue);
     });
 
+    test('a saved wish does not outlive the plan it was made on', () async {
+      final cubit = await showing();
+      expect(cubit.toggleTarget(read), isTrue);
+      await pumpEventQueue();
+      // The news of that save is still missing.
+      plan.deliver(planWith(longerDay8));
+      await pumpEventQueue();
+      expect(cubit.toggleTarget(read), isTrue);
+    });
+
     test('two lamps tapped quickly both change', () async {
       final cubit = await showing();
       expect(cubit.toggleTarget(build), isTrue);
@@ -450,6 +493,47 @@ void main() {
       await pumpEventQueue();
       expect(hasFailed(cubit), isFalse);
     });
+
+    for (final isFailureFirst in [true, false]) {
+      test('is still told when a save already under way works '
+          '${isFailureFirst ? 'after' : 'before'} it', () async {
+        final cubit = await showing();
+        final saving = <Completer<void>>[];
+        journey.onSave = () {
+          saving.add(Completer());
+          return saving.last.future;
+        };
+        cubit
+          ..toggleTarget(build)
+          ..toggleTarget(read);
+        void failBuild() => saving[0].completeError(Exception('disk full'));
+        void saveRead() => saving[1].complete();
+        isFailureFirst ? failBuild() : saveRead();
+        await pumpEventQueue();
+        isFailureFirst ? saveRead() : failBuild();
+        await pumpEventQueue();
+        expect(hasFailed(cubit), isTrue);
+
+        cubit.toggleTarget(push);
+        saving[2].complete();
+        await pumpEventQueue();
+        expect(hasFailed(cubit), isFalse);
+      });
+    }
+
+    blocTest<TodayCubit, TodayState>(
+      'is reported',
+      build: create,
+      act: (cubit) async {
+        plan.deliver();
+        journey
+          ..deliver(begun(firstDay: 8))
+          ..onSave = broken;
+        await pumpEventQueue();
+        cubit.toggleTarget(build);
+      },
+      errors: () => [isA<Exception>()],
+    );
 
     test('leaves a later wish for the same lamp alone', () async {
       final cubit = await showing();
@@ -532,6 +616,24 @@ void main() {
     });
   });
 
+  test('a plan that cannot be read is told only before there is one', () async {
+    journey.deliver(begun(firstDay: 8));
+    final cubit = create();
+    addTearDown(cubit.close);
+    await pumpEventQueue();
+    plan.fail();
+    await pumpEventQueue();
+    expect(cubit.state, const TodayFailed());
+
+    plan.deliver();
+    await pumpEventQueue();
+    final shown = cubit.state;
+    expect(shown, isA<TodayOpen>());
+    plan.fail();
+    await pumpEventQueue();
+    expect(cubit.state, shown);
+  });
+
   test('closing lets go of everything', () async {
     final cubit = await showing();
     expect(moment.listeners, 1);
@@ -581,6 +683,32 @@ void main() {
           ..toggleTarget(target);
         await settle();
         expect(lit(cubit)[place], isTrue);
+      });
+    }
+
+    for (final (name, settleFirst) in [
+      ('after two quick taps', true),
+      ('while two quick taps are saved', false),
+    ]) {
+      test('a plan that adds reading $name keeps every tick', () async {
+        cubit.toggleTarget(read);
+        await settle();
+        cubit
+          ..toggleTarget(read)
+          ..toggleTarget(read);
+        if (settleFirst) await settle();
+        plan.deliver(planWith(longerDay8));
+        await settle();
+        expect(lit(cubit)[0], isFalse);
+
+        expect(cubit.toggleTarget(read), isTrue);
+        await settle();
+        expect(lit(cubit)[0], isTrue);
+        final rows = await db.select(db.readItems).get();
+        expect(
+          {for (final row in rows) row.itemId},
+          {item1, item2, item3, 'd08-new'},
+        );
       });
     }
 
