@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:diya/core/saving/toggle_wishes.dart';
 import 'package:diya/core/time/moment.dart';
 import 'package:diya/core/time/moment_cubit.dart';
 import 'package:diya/features/journey/domain/day_rules.dart';
@@ -29,13 +30,10 @@ class TodayCubit extends Cubit<TodayState> {
   Plan? _plan;
   JourneyProgress? _progress;
 
-  /// What the owner last asked of each lamp, until the saved values show it.
-  final Map<_LampKey, _Wish> _wishes = {};
-
-  /// The day whose last save failed.
-  int? _failedDay;
-
-  int _failures = 0;
+  late final _wishes = ToggleWishes<_LampKey>(
+    onSettled: _show,
+    onError: addError,
+  );
 
   /// Reads everything again, if it could not be read at first.
   void retry() {
@@ -49,14 +47,13 @@ class TodayCubit extends Cubit<TodayState> {
   bool toggleTarget(PlanTarget target) {
     final state = this.state;
     if (state is! TodayOpen) return false;
-    final place = state.day.targets.indexOf(target);
-    if (place < 0) return false;
-
-    final key = (day: state.day.number, target: target.id);
-    final wish = _Wish(lit: !(_wishes[key]?.lit ?? state.lit[place]));
-    _wishes[key] = wish;
-    unawaited(_save(wish, key, state.day, target));
-    return wish.lit;
+    final day = state.day;
+    if (!day.targets.contains(target)) return false;
+    return _wishes.flip(
+      (day: day.number, target: target.id),
+      isOn: () => _isLit(target, day),
+      save: (isLit) => _save(day, target, isLit: isLit),
+    );
   }
 
   /// Opens the next day before its morning, while the last one rests.
@@ -71,7 +68,7 @@ class TodayCubit extends Cubit<TodayState> {
   void _listen() {
     _planChanges = _plans.watch().listen((plan) {
       _plan = plan;
-      _forgetSaved();
+      _wishes.forgetSaved();
       _show();
     }, onError: _keepLast);
     _journeyChanges = _journey.watch().listen(_remember, onError: _keepLast);
@@ -80,49 +77,21 @@ class TodayCubit extends Cubit<TodayState> {
   void _remember(JourneyProgress? progress) {
     if (progress == null) return;
     _progress = progress;
-    _forgetSaved();
+    _wishes.forgetSaved();
     _show();
   }
-
-  void _forgetSaved() => _wishes.removeWhere((_, wish) => wish.isSaved);
 
   void _keepLast(Object error, StackTrace stackTrace) {
     addError(error, stackTrace);
     if (state is TodayLoading) emit(const TodayFailed());
   }
 
-  Future<void> _save(
-    _Wish wish,
-    _LampKey key,
-    PlanDay day,
-    PlanTarget target,
-  ) async {
-    final failuresBefore = _failures;
-    try {
-      if (target.followsReading) {
-        final items = {for (final item in day.reading) item.id};
-        await _journey.setRead(day.number, items, read: wish.lit);
-      } else {
-        await _journey.setLit(day.number, target.id, lit: wish.lit);
-      }
-      wish.isSaved = true;
-      // A save that was already under way says nothing about a later failure.
-      if (_failures == failuresBefore) _failedDay = null;
-      // Two taps can leave everything as it was, and then no news follows. A
-      // wish left behind would turn the next tap around.
-      if (_isLit(target, day) == wish.lit) _forget(key, wish);
-    } on Object catch (error, stackTrace) {
-      _failures++;
-      _failedDay = day.number;
-      _forget(key, wish);
-      addError(error, stackTrace);
+  Future<void> _save(PlanDay day, PlanTarget target, {required bool isLit}) {
+    if (!target.followsReading) {
+      return _journey.setLit(day.number, target.id, lit: isLit);
     }
-    _show();
-  }
-
-  /// Forgets [wish] unless a later tap has replaced it.
-  void _forget(_LampKey key, _Wish wish) {
-    if (_wishes[key] == wish) _wishes.remove(key);
+    final items = {for (final item in day.reading) item.id};
+    return _journey.setRead(day.number, items, read: isLit);
   }
 
   bool _isLit(PlanTarget target, PlanDay day) => isTargetLit(
@@ -165,7 +134,7 @@ class TodayCubit extends Cubit<TodayState> {
       day: planned,
       lit: [for (final target in planned.targets) _isLit(target, planned)],
       status: status,
-      hasFailed: _failedDay == planned.number,
+      hasFailed: _wishes.failed?.day == planned.number,
     );
   }
 
@@ -183,11 +152,3 @@ class TodayCubit extends Cubit<TodayState> {
 }
 
 typedef _LampKey = ({int day, String target});
-
-/// One tap on a lamp.
-class _Wish {
-  new({required this.lit});
-
-  final bool lit;
-  bool isSaved = false;
-}

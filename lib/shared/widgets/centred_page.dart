@@ -3,7 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 /// A page with its content in the middle, which scrolls when it does not fit.
 class CentredPage extends StatelessWidget {
-  const new({required this.children, super.key});
+  const new({required this.children, this.top = Space.l, super.key});
+
+  /// The least room above the content.
+  final double top;
 
   final List<Widget> children;
 
@@ -15,10 +18,7 @@ class CentredPage extends StatelessWidget {
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Space.xl,
-                vertical: Space.l,
-              ),
+              padding: EdgeInsets.fromLTRB(Space.xl, top, Space.xl, Space.l),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,

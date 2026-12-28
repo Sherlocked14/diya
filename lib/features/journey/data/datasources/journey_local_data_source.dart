@@ -103,11 +103,15 @@ class JourneyLocalDataSource {
     });
   }
 
-  Future<void> saveNote(int day, String text) => _db
-      .into(_db.notes)
-      .insertOnConflictUpdate(
-        NotesCompanion.insert(day: Value(day), body: text),
-      );
+  // In a transaction only to keep its place in line, as beginEarly is: a page
+  // opened right after must find this text, or it could be saved over.
+  Future<void> saveNote(int day, String text) => _db.transaction(
+    () => _db
+        .into(_db.notes)
+        .insertOnConflictUpdate(
+          NotesCompanion.insert(day: Value(day), body: text),
+        ),
+  );
 
   Future<void> close({
     required int day,

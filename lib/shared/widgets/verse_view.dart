@@ -1,6 +1,7 @@
 import 'package:diya/core/theme/theme_context.dart';
 import 'package:diya/features/plan/domain/entities/plan.dart';
 import 'package:diya/shared/widgets/urdu_lines.dart';
+import 'package:diya/shared/widgets/whole_words.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A verse in its own scripts, with its meaning and its poet.
@@ -45,7 +46,7 @@ class VerseView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 28),
-        Text(
+        WholeWords(
           poet.name,
           style: text.section.copyWith(fontSize: 20, height: 1.3),
         ),
