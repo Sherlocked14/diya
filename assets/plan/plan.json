@@ -1,0 +1,1525 @@
+{
+  "formatVersion": 1,
+  "revision": 1,
+  "phases": [
+    {
+      "title": "Visibility",
+      "from": 1,
+      "to": 3
+    },
+    {
+      "title": "Foundation",
+      "from": 4,
+      "to": 10
+    },
+    {
+      "title": "Side quest",
+      "from": 11,
+      "to": 12
+    },
+    {
+      "title": "Nomad",
+      "from": 13,
+      "to": 20
+    },
+    {
+      "title": "Mastery",
+      "from": 21,
+      "to": 23
+    }
+  ],
+  "days": [
+    {
+      "number": 1,
+      "title": "Résumé",
+      "subtitle": "Say what you did, with numbers",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d01-r-role-descriptions",
+          "text": "Three role descriptions that interest you"
+        },
+        {
+          "id": "d01-r-last-year-work",
+          "text": "Your last year of work, listed from memory"
+        }
+      ],
+      "practice": [],
+      "make": "A one-page résumé that puts numbers on your work.",
+      "questions": [],
+      "targets": [
+        {
+          "id": "d01-read-role-descriptions",
+          "text": "Read three role descriptions",
+          "followsReading": false
+        },
+        {
+          "id": "d01-list-work",
+          "text": "List your work in numbers",
+          "followsReading": false
+        },
+        {
+          "id": "d01-write-resume",
+          "text": "Write the résumé",
+          "followsReading": false
+        },
+        {
+          "id": "d01-send-resume",
+          "text": "Send it to one person",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "सुन तो सही जहाँ में है तेरा फ़साना क्या",
+          "कहती है तुझ को ख़ल्क़-ए-ख़ुदा ग़ाएबाना क्या"
+        ],
+        "urdu": [
+          "سن تو سہی جہاں میں ہے تیرا فسانہ کیا",
+          "کہتی ہے تجھ کو خلق خدا غائبانہ کیا"
+        ],
+        "meaning": "Listen: what story of you goes round the world? What do people say when you are not there?",
+        "poet": {
+          "name": "Haidar Ali Aatish",
+          "years": "1777 to 1847",
+          "note": "A Lucknow poet. The world talks about you when you are not in the room."
+        }
+      }
+    },
+    {
+      "number": 2,
+      "title": "Profiles",
+      "subtitle": "Be easy to find",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d02-r-engineer-profiles",
+          "text": "Profiles of three Flutter engineers you admire"
+        },
+        {
+          "id": "d02-r-findable-profile",
+          "text": "What makes a profile easy to find"
+        }
+      ],
+      "practice": [],
+      "make": "Two profiles that tell the same story. Then the first introductions.",
+      "questions": [],
+      "targets": [
+        {
+          "id": "d02-study-profiles",
+          "text": "Study three strong profiles",
+          "followsReading": false
+        },
+        {
+          "id": "d02-rewrite-linkedin",
+          "text": "Rewrite LinkedIn",
+          "followsReading": false
+        },
+        {
+          "id": "d02-set-up-second-profile",
+          "text": "Set up a second profile",
+          "followsReading": false
+        },
+        {
+          "id": "d02-send-introductions",
+          "text": "Send the first two introductions",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "निज भाषा उन्नति लहै सब उन्नति को मूल",
+          "बिन निज भाषा ज्ञान के मिटे न हिय को शूल"
+        ],
+        "urdu": [],
+        "meaning": "Progress in your own language is the root of all progress. Without it, the ache in the heart stays.",
+        "poet": {
+          "name": "Bharatendu Harishchandra",
+          "years": "1850 to 1885",
+          "note": "Often called the father of modern Hindi literature. He died at 34."
+        }
+      }
+    },
+    {
+      "number": 3,
+      "title": "Marketplace",
+      "subtitle": "Be seen, and be useful",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d03-r-community-questions",
+          "text": "Open questions in two Flutter communities"
+        },
+        {
+          "id": "d03-r-profile-pages",
+          "text": "Good GitHub profile pages"
+        }
+      ],
+      "practice": [],
+      "make": "A GitHub profile page, and real answers in the communities where mobile engineers talk.",
+      "questions": [],
+      "targets": [
+        {
+          "id": "d03-join-communities",
+          "text": "Join two communities",
+          "followsReading": false
+        },
+        {
+          "id": "d03-answer-question",
+          "text": "Answer one question well",
+          "followsReading": false
+        },
+        {
+          "id": "d03-write-profile",
+          "text": "Write the GitHub profile",
+          "followsReading": false
+        },
+        {
+          "id": "d03-message-people",
+          "text": "Message five people",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "कबीरा खड़ा बाज़ार में, सबकी माँगे ख़ैर",
+          "ना काहू से दोस्ती, ना काहू से बैर"
+        ],
+        "urdu": [],
+        "meaning": "Kabir stands in the marketplace and wishes everyone well: no favourites, no enemies.",
+        "poet": {
+          "name": "Kabir",
+          "years": "15th century",
+          "note": "A weaver of Banaras. His lines were sung long before they were written, so wordings differ."
+        }
+      }
+    },
+    {
+      "number": 4,
+      "title": "Flicker",
+      "subtitle": "A heat map of widget rebuilds",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d04-r-flutter-trees",
+          "text": "Inside Flutter: widgets, elements, render objects"
+        },
+        {
+          "id": "d04-r-const-rebuilds",
+          "text": "How const constructors stop a rebuild"
+        },
+        {
+          "id": "d04-r-debug-print-rebuilds",
+          "text": "debugPrintRebuildDirtyWidgets"
+        }
+      ],
+      "practice": [
+        "Ten small widgets, written from memory",
+        "Const constructors and keys"
+      ],
+      "make": "An overlay that colours each widget by how often it rebuilds, like a thermal camera. One screen uses const well and one does not.",
+      "byHand": "The rebuild counter and the overlay.",
+      "questions": [
+        "Why does Flutter keep three trees instead of one?"
+      ],
+      "targets": [
+        {
+          "id": "d04-read",
+          "text": "Read",
+          "followsReading": true
+        },
+        {
+          "id": "d04-practise",
+          "text": "Practise the syntax",
+          "followsReading": false
+        },
+        {
+          "id": "d04-build",
+          "text": "Build Flicker",
+          "followsReading": false
+        },
+        {
+          "id": "d04-answer",
+          "text": "Answer the question aloud",
+          "followsReading": false
+        },
+        {
+          "id": "d04-push",
+          "text": "Push to GitHub",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "रहिमन देखि बड़ेन को, लघु न दीजिए डारि",
+          "जहाँ काम आवै सुई, कहा करै तलवारि"
+        ],
+        "urdu": [],
+        "meaning": "Do not throw away the small on seeing the great. Where a needle is needed, what use is a sword?",
+        "poet": {
+          "name": "Abdul Rahim Khan-i-Khanan",
+          "years": "1556 to 1627",
+          "note": "A general at Akbar’s court who wrote some of Hindi’s most quoted couplets."
+        }
+      }
+    },
+    {
+      "number": 5,
+      "title": "Outpost",
+      "subtitle": "A deployment tracker in Kotlin",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d05-r-coroutines",
+          "text": "Kotlin Coroutines, chapters 1 and 2"
+        },
+        {
+          "id": "d05-r-ktor-routing",
+          "text": "Ktor routing and serialization"
+        },
+        {
+          "id": "d05-r-exposed",
+          "text": "Exposed tables and transactions"
+        }
+      ],
+      "practice": [
+        "launch, async and coroutineScope",
+        "Sealed classes and null safety"
+      ],
+      "make": "An API that accepts a deployment, works on it in the background and reports its status when asked.",
+      "byHand": "The coroutine pipeline.",
+      "questions": [
+        "What happens when a child coroutine fails?"
+      ],
+      "targets": [
+        {
+          "id": "d05-read",
+          "text": "Read",
+          "followsReading": true
+        },
+        {
+          "id": "d05-practise",
+          "text": "Practise the syntax",
+          "followsReading": false
+        },
+        {
+          "id": "d05-build",
+          "text": "Build Outpost",
+          "followsReading": false
+        },
+        {
+          "id": "d05-answer",
+          "text": "Answer the question aloud",
+          "followsReading": false
+        },
+        {
+          "id": "d05-push",
+          "text": "Push to GitHub",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "कर्म प्रधान विश्व रचि राखा",
+          "जो जस करहिं सो तस फल चाखा"
+        ],
+        "urdu": [],
+        "meaning": "The world is built on work. As you do, so you taste.",
+        "poet": {
+          "name": "Tulsidas",
+          "years": "16th century",
+          "note": "He retold the Ramayana in Awadhi, the language people spoke at home."
+        }
+      }
+    },
+    {
+      "number": 6,
+      "title": "Drift Feed",
+      "subtitle": "An endless gallery",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d06-r-ddia-replication-lag",
+          "text": "DDIA chapter 5: replication lag"
+        },
+        {
+          "id": "d06-r-dio-interceptors",
+          "text": "Dio interceptors and errors"
+        },
+        {
+          "id": "d06-r-repository-pattern",
+          "text": "The repository pattern"
+        }
+      ],
+      "practice": [
+        "A repository interface and its implementation",
+        "Encoding a cursor by hand"
+      ],
+      "make": "An infinite gallery fed by Outpost, with cursor pagination and a clean data layer.",
+      "byHand": "The cursor logic.",
+      "questions": [
+        "Why is a cursor better than an offset for a live feed?"
+      ],
+      "targets": [
+        {
+          "id": "d06-read",
+          "text": "Read",
+          "followsReading": true
+        },
+        {
+          "id": "d06-practise",
+          "text": "Practise the syntax",
+          "followsReading": false
+        },
+        {
+          "id": "d06-build",
+          "text": "Build Drift Feed",
+          "followsReading": false
+        },
+        {
+          "id": "d06-answer",
+          "text": "Answer the question aloud",
+          "followsReading": false
+        },
+        {
+          "id": "d06-push",
+          "text": "Push to GitHub",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "राह-ए-दूर-ए-इश्क़ में रोता है क्या",
+          "आगे आगे देखिए होता है क्या"
+        ],
+        "urdu": [
+          "راہ دور عشق میں روتا ہے کیا",
+          "آگے آگے دیکھئے ہوتا ہے کیا"
+        ],
+        "meaning": "Why weep now? The road is long. Go on, and see what comes next.",
+        "poet": {
+          "name": "Mir Taqi Mir",
+          "years": "1723 to 1810",
+          "note": "Ghalib, who praised few, praised him by name."
+        }
+      }
+    },
+    {
+      "number": 7,
+      "title": "Vault",
+      "subtitle": "An encrypted diary, kept offline",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d07-r-rendering-pipeline",
+          "text": "The rendering pipeline, chapter 14"
+        },
+        {
+          "id": "d07-r-drift-queries",
+          "text": "Drift tables, DAOs and watch queries"
+        },
+        {
+          "id": "d07-r-build-runner",
+          "text": "How build_runner generates code"
+        }
+      ],
+      "practice": [
+        "Three related Drift tables",
+        "A stream from the database into a BLoC"
+      ],
+      "make": "A diary that lives entirely on the phone in an encrypted database.",
+      "byHand": "Tables, DAOs and queries.",
+      "questions": [
+        "How do you change an encrypted database’s schema without losing data?"
+      ],
+      "targets": [
+        {
+          "id": "d07-read",
+          "text": "Read",
+          "followsReading": true
+        },
+        {
+          "id": "d07-practise",
+          "text": "Practise the syntax",
+          "followsReading": false
+        },
+        {
+          "id": "d07-build",
+          "text": "Build Vault",
+          "followsReading": false
+        },
+        {
+          "id": "d07-answer",
+          "text": "Answer the question aloud",
+          "followsReading": false
+        },
+        {
+          "id": "d07-push",
+          "text": "Push to GitHub",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "तुम मिरे पास होते हो गोया",
+          "जब कोई दूसरा नहीं होता"
+        ],
+        "urdu": [
+          "تم مرے پاس ہوتے ہو گویا",
+          "جب کوئی دوسرا نہیں ہوتا"
+        ],
+        "meaning": "It is as if you are beside me when there is no one else.",
+        "poet": {
+          "name": "Momin Khan Momin",
+          "years": "1800 to 1852",
+          "note": "A Delhi physician. The story goes that Ghalib offered his whole divan for this one couplet."
+        }
+      }
+    },
+    {
+      "number": 8,
+      "title": "SyncKit",
+      "subtitle": "A sync engine you will reuse",
+      "isMilestone": true,
+      "reading": [
+        {
+          "id": "d08-r-ddia-transactions",
+          "text": "DDIA chapter 7: transactions and write skew"
+        },
+        {
+          "id": "d08-r-ddia-leader-conflicts",
+          "text": "DDIA chapter 5: conflicts between leaders"
+        },
+        {
+          "id": "d08-r-package-layout",
+          "text": "How a Dart package is laid out"
+        }
+      ],
+      "practice": [
+        "Exponential backoff with jitter",
+        "A test file with groups and matchers"
+      ],
+      "make": "A Dart package with a sync queue, retries, idempotency keys and conflict detection, plus a small demo that shows each state.",
+      "byHand": "The whole sync engine.",
+      "questions": [
+        "Two people edit the same record offline. What happens next?"
+      ],
+      "targets": [
+        {
+          "id": "d08-read",
+          "text": "Read",
+          "followsReading": true
+        },
+        {
+          "id": "d08-practise",
+          "text": "Practise the syntax",
+          "followsReading": false
+        },
+        {
+          "id": "d08-build",
+          "text": "Build SyncKit",
+          "followsReading": false
+        },
+        {
+          "id": "d08-answer",
+          "text": "Answer the question aloud",
+          "followsReading": false
+        },
+        {
+          "id": "d08-push",
+          "text": "Push to GitHub",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "रंज से ख़ूगर हुआ इंसाँ तो मिट जाता है रंज",
+          "मुश्किलें मुझ पर पड़ीं इतनी कि आसाँ हो गईं"
+        ],
+        "urdu": [
+          "رنج سے خوگر ہوا انساں تو مٹ جاتا ہے رنج",
+          "مشکلیں مجھ پر پڑیں اتنی کہ آساں ہو گئیں"
+        ],
+        "meaning": "Grow used to sorrow and it fades. So many hardships fell on me that they became easy.",
+        "poet": {
+          "name": "Mirza Ghalib",
+          "years": "1797 to 1869",
+          "note": "Famous now, in debt for most of his life."
+        }
+      }
+    },
+    {
+      "number": 9,
+      "title": "Spectrum",
+      "subtitle": "A radial gauge, painted by hand",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d09-r-render-objects",
+          "text": "Custom render objects, chapter 15"
+        },
+        {
+          "id": "d09-r-render-box-source",
+          "text": "RenderBox in the Flutter source"
+        },
+        {
+          "id": "d09-r-canvas",
+          "text": "Canvas arcs, paths and paint"
+        }
+      ],
+      "practice": [
+        "A box that sizes and paints itself",
+        "A tween driven by a controller"
+      ],
+      "make": "A gauge package built on its own render object, with drag and animation.",
+      "byHand": "performLayout, paint and hitTest.",
+      "questions": [
+        "When is CustomPainter not enough?",
+        "What is the difference between tight and loose constraints?"
+      ],
+      "targets": [
+        {
+          "id": "d09-read",
+          "text": "Read",
+          "followsReading": true
+        },
+        {
+          "id": "d09-practise",
+          "text": "Practise the syntax",
+          "followsReading": false
+        },
+        {
+          "id": "d09-build",
+          "text": "Build Spectrum",
+          "followsReading": false
+        },
+        {
+          "id": "d09-answer",
+          "text": "Answer the question aloud",
+          "followsReading": false
+        },
+        {
+          "id": "d09-push",
+          "text": "Push to GitHub",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "ले साँस भी आहिस्ता कि नाज़ुक है बहुत काम",
+          "आफ़ाक़ की इस कारगह-ए-शीशागरी का"
+        ],
+        "urdu": [
+          "لے سانس بھی آہستہ کہ نازک ہے بہت کام",
+          "آفاق کی اس کارگہ شیشہ گری کا"
+        ],
+        "meaning": "Breathe softly. The work in this glassmaker’s workshop of a world is very delicate.",
+        "poet": {
+          "name": "Mir Taqi Mir",
+          "years": "1723 to 1810",
+          "note": "Ghalib, who praised few, praised him by name."
+        }
+      }
+    },
+    {
+      "number": 10,
+      "title": "Sense",
+      "subtitle": "The phone’s own senses",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d10-r-platform-channels",
+          "text": "Platform channels"
+        },
+        {
+          "id": "d10-r-pigeon",
+          "text": "Pigeon code generation"
+        },
+        {
+          "id": "d10-r-sensors-camerax",
+          "text": "SensorManager and CameraX"
+        }
+      ],
+      "practice": [
+        "A MethodChannel, both sides",
+        "A stream handler that cleans up"
+      ],
+      "make": "A sensor dashboard that uses all three kinds of channel, with the Android side in Kotlin.",
+      "byHand": "The Kotlin handlers and Dart wrappers.",
+      "questions": [
+        "MethodChannel, EventChannel or Pigeon: how do you choose?"
+      ],
+      "targets": [
+        {
+          "id": "d10-read",
+          "text": "Read",
+          "followsReading": true
+        },
+        {
+          "id": "d10-practise",
+          "text": "Practise the syntax",
+          "followsReading": false
+        },
+        {
+          "id": "d10-build",
+          "text": "Build Sense",
+          "followsReading": false
+        },
+        {
+          "id": "d10-answer",
+          "text": "Answer the question aloud",
+          "followsReading": false
+        },
+        {
+          "id": "d10-push",
+          "text": "Push to GitHub",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "मन चंगा तो कठौती में गंगा"
+        ],
+        "urdu": [],
+        "meaning": "If the heart is clear, the Ganga is in your own small bowl.",
+        "poet": {
+          "name": "Raidas",
+          "years": "15th century",
+          "note": "A cobbler and saint of Banaras. The saying is traditionally his."
+        }
+      }
+    },
+    {
+      "number": 11,
+      "title": "Spark",
+      "subtitle": "An agent with no framework",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d11-r-python-basics",
+          "text": "Python basics"
+        },
+        {
+          "id": "d11-r-messages-api",
+          "text": "The Messages API and tool calling"
+        },
+        {
+          "id": "d11-r-react-pattern",
+          "text": "The ReAct pattern"
+        }
+      ],
+      "practice": [
+        "A loop that runs until it is done",
+        "A small tool registry"
+      ],
+      "make": "A command-line agent that thinks, acts, observes and repeats.",
+      "byHand": "The agent loop.",
+      "questions": [
+        "How does an agent decide what to do next?"
+      ],
+      "targets": [
+        {
+          "id": "d11-read",
+          "text": "Read",
+          "followsReading": true
+        },
+        {
+          "id": "d11-practise",
+          "text": "Practise the syntax",
+          "followsReading": false
+        },
+        {
+          "id": "d11-build",
+          "text": "Build Spark",
+          "followsReading": false
+        },
+        {
+          "id": "d11-answer",
+          "text": "Answer the question aloud",
+          "followsReading": false
+        },
+        {
+          "id": "d11-push",
+          "text": "Push to GitHub",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "ख़बर-ए-तहय्युर-ए-इश्क़ सुन न जुनूँ रहा न परी रही",
+          "न तो तू रहा न तो मैं रहा जो रही सो बे-ख़बरी रही"
+        ],
+        "urdu": [
+          "خبر تحیر عشق سن نہ جنوں رہا نہ پری رہی",
+          "نہ تو تو رہا نہ تو میں رہا جو رہی سو بے خبری رہی"
+        ],
+        "meaning": "Hear the news of love’s wonder: no madness was left, and no beloved. No you, no me. Only a forgetting.",
+        "poet": {
+          "name": "Siraj Aurangabadi",
+          "years": "1712 to 1764",
+          "note": "A Sufi of the Deccan. His ghazal is still sung; his name is rarely mentioned."
+        }
+      }
+    },
+    {
+      "number": 12,
+      "title": "Atlas",
+      "subtitle": "Ask your own notes",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d12-r-embeddings",
+          "text": "Embeddings and cosine similarity"
+        },
+        {
+          "id": "d12-r-chunking",
+          "text": "Chunk size and overlap"
+        },
+        {
+          "id": "d12-r-vector-store",
+          "text": "How a vector store answers a query"
+        }
+      ],
+      "practice": [
+        "Cosine similarity from scratch",
+        "A chunker with overlap"
+      ],
+      "make": "A small system that searches your study notes and answers from them.",
+      "byHand": "Chunking, retrieval and the prompt.",
+      "questions": [
+        "When would you retrieve instead of fine-tune?"
+      ],
+      "targets": [
+        {
+          "id": "d12-read",
+          "text": "Read",
+          "followsReading": true
+        },
+        {
+          "id": "d12-practise",
+          "text": "Practise the syntax",
+          "followsReading": false
+        },
+        {
+          "id": "d12-build",
+          "text": "Build Atlas",
+          "followsReading": false
+        },
+        {
+          "id": "d12-answer",
+          "text": "Answer the question aloud",
+          "followsReading": false
+        },
+        {
+          "id": "d12-push",
+          "text": "Push to GitHub",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "जिन खोजा तिन पाइया, गहरे पानी पैठ",
+          "मैं बपुरा बूडन डरा, रहा किनारे बैठ"
+        ],
+        "urdu": [],
+        "meaning": "Those who searched, found, by diving deep. I feared drowning, and stayed sitting on the shore.",
+        "poet": {
+          "name": "Kabir",
+          "years": "15th century",
+          "note": "A weaver of Banaras. His lines were sung long before they were written, so wordings differ."
+        }
+      }
+    },
+    {
+      "number": 13,
+      "title": "The Foundation",
+      "subtitle": "Nomad begins",
+      "isMilestone": true,
+      "reading": [
+        {
+          "id": "d13-r-decision-record",
+          "text": "How to write a decision record"
+        },
+        {
+          "id": "d13-r-go-router",
+          "text": "GoRouter"
+        },
+        {
+          "id": "d13-r-internal-testing",
+          "text": "Play Console internal testing"
+        }
+      ],
+      "practice": [],
+      "make": "Nomad’s decision record, project structure, data models, navigation and local journal entries.",
+      "questions": [
+        "What did you decide first, and what did you turn down?"
+      ],
+      "targets": [
+        {
+          "id": "d13-read",
+          "text": "Read",
+          "followsReading": true
+        },
+        {
+          "id": "d13-write-decision-record",
+          "text": "Write the decision record",
+          "followsReading": false
+        },
+        {
+          "id": "d13-save-entry-offline",
+          "text": "Save a journal entry offline",
+          "followsReading": false
+        },
+        {
+          "id": "d13-upload-test-build",
+          "text": "Upload the first test build",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "अमर्त्य वीर पुत्र हो, दृढ़-प्रतिज्ञ सोच लो",
+          "प्रशस्त पुण्य पंथ है, बढ़े चलो, बढ़े चलो"
+        ],
+        "urdu": [],
+        "meaning": "Make up your mind and hold to it. The road is wide and good. Keep going, keep going.",
+        "poet": {
+          "name": "Jaishankar Prasad",
+          "years": "1889 to 1937",
+          "note": "A marching song from his play Chandragupta."
+        }
+      }
+    },
+    {
+      "number": 14,
+      "title": "The Spine",
+      "subtitle": "Nomad’s backend",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d14-r-jwt-tokens",
+          "text": "JWT access and refresh tokens"
+        },
+        {
+          "id": "d14-r-ktor-auth",
+          "text": "Ktor authentication"
+        },
+        {
+          "id": "d14-r-azure-limits",
+          "text": "Azure App Service limits"
+        }
+      ],
+      "practice": [],
+      "make": "A Ktor backend with sign-in, core endpoints and tests, running on Azure.",
+      "questions": [
+        "How do access and refresh tokens work together?"
+      ],
+      "targets": [
+        {
+          "id": "d14-read",
+          "text": "Read",
+          "followsReading": true
+        },
+        {
+          "id": "d14-build-sign-in",
+          "text": "Build sign-in",
+          "followsReading": false
+        },
+        {
+          "id": "d14-build-endpoints",
+          "text": "Build the endpoints",
+          "followsReading": false
+        },
+        {
+          "id": "d14-deploy",
+          "text": "Deploy it",
+          "followsReading": false
+        },
+        {
+          "id": "d14-push",
+          "text": "Push to GitHub",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "एकहि साधै सब सधै, सब साधे सब जाय",
+          "रहिमन मूलहिं सींचिबो, फूलै फलै अघाय"
+        ],
+        "urdu": [],
+        "meaning": "Master one thing and all things follow. Chase them all and all are lost. Water the root, and the whole tree flowers.",
+        "poet": {
+          "name": "Abdul Rahim Khan-i-Khanan",
+          "years": "1556 to 1627",
+          "note": "A general at Akbar’s court who wrote some of Hindi’s most quoted couplets."
+        }
+      }
+    },
+    {
+      "number": 15,
+      "title": "The Roots",
+      "subtitle": "The phone holds the truth",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d15-r-repository-pattern",
+          "text": "The repository pattern, again"
+        },
+        {
+          "id": "d15-r-synckit-api",
+          "text": "Your own SyncKit API"
+        },
+        {
+          "id": "d15-r-workmanager",
+          "text": "WorkManager"
+        }
+      ],
+      "practice": [],
+      "make": "Local storage as the source of truth, with SyncKit carrying changes to the server.",
+      "questions": [
+        "Why does the repository interface live in the domain layer?"
+      ],
+      "targets": [
+        {
+          "id": "d15-read",
+          "text": "Read",
+          "followsReading": true
+        },
+        {
+          "id": "d15-wire-synckit",
+          "text": "Wire in SyncKit",
+          "followsReading": false
+        },
+        {
+          "id": "d15-sync-offline-entry",
+          "text": "Create an entry offline, then sync it",
+          "followsReading": false
+        },
+        {
+          "id": "d15-push",
+          "text": "Push to GitHub",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "धीरे-धीरे रे मना, धीरे सब कुछ होय",
+          "माली सींचे सौ घड़ा, ऋतु आए फल होय"
+        ],
+        "urdu": [],
+        "meaning": "Slowly, O mind, everything comes slowly. The gardener may pour a hundred pots; fruit arrives in its season.",
+        "poet": {
+          "name": "Kabir",
+          "years": "15th century",
+          "note": "A weaver of Banaras. His lines were sung long before they were written, so wordings differ."
+        }
+      }
+    },
+    {
+      "number": 16,
+      "title": "The Storm",
+      "subtitle": "Two truths, one entry",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d16-r-version-vectors",
+          "text": "Version vectors"
+        },
+        {
+          "id": "d16-r-lww-crdts",
+          "text": "Last write wins and CRDTs"
+        }
+      ],
+      "practice": [
+        "Compare two version vectors"
+      ],
+      "make": "Conflict detection, and a screen that shows both versions side by side.",
+      "questions": [
+        "When is last write wins good enough?"
+      ],
+      "targets": [
+        {
+          "id": "d16-read",
+          "text": "Read",
+          "followsReading": true
+        },
+        {
+          "id": "d16-practise-version-vectors",
+          "text": "Practise version vectors",
+          "followsReading": false
+        },
+        {
+          "id": "d16-detect-conflict",
+          "text": "Detect a conflict",
+          "followsReading": false
+        },
+        {
+          "id": "d16-resolve-conflict",
+          "text": "Resolve it on screen",
+          "followsReading": false
+        },
+        {
+          "id": "d16-push",
+          "text": "Push to GitHub",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "रहिमन धागा प्रेम का, मत तोड़ो चटकाय",
+          "टूटे से फिर ना जुड़े, जुड़े गाँठ परि जाय"
+        ],
+        "urdu": [],
+        "meaning": "Do not snap the thread of love. Once broken it will not join, or it joins with a knot.",
+        "poet": {
+          "name": "Abdul Rahim Khan-i-Khanan",
+          "years": "1556 to 1627",
+          "note": "A general at Akbar’s court who wrote some of Hindi’s most quoted couplets."
+        }
+      }
+    },
+    {
+      "number": 17,
+      "title": "The Bridge",
+      "subtitle": "Camera, location, background",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d17-r-camerax",
+          "text": "CameraX capture"
+        },
+        {
+          "id": "d17-r-fused-location",
+          "text": "Fused location updates"
+        },
+        {
+          "id": "d17-r-foreground-services",
+          "text": "Foreground services"
+        }
+      ],
+      "practice": [],
+      "make": "Field photos, location on every entry and sync that carries on in the background.",
+      "questions": [
+        "What can stop Android background work, and how do you cope?"
+      ],
+      "targets": [
+        {
+          "id": "d17-read",
+          "text": "Read",
+          "followsReading": true
+        },
+        {
+          "id": "d17-take-photo",
+          "text": "Take a field photo",
+          "followsReading": false
+        },
+        {
+          "id": "d17-tag-place",
+          "text": "Tag an entry with a place",
+          "followsReading": false
+        },
+        {
+          "id": "d17-sync-background",
+          "text": "Sync in the background",
+          "followsReading": false
+        },
+        {
+          "id": "d17-push",
+          "text": "Push to GitHub",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "सितारों से आगे जहाँ और भी हैं",
+          "अभी इश्क़ के इम्तिहाँ और भी हैं"
+        ],
+        "urdu": [
+          "ستاروں سے آگے جہاں اور بھی ہیں",
+          "ابھی عشق کے امتحاں اور بھی ہیں"
+        ],
+        "meaning": "Beyond the stars there are other worlds. Love has more tests to come.",
+        "poet": {
+          "name": "Muhammad Iqbal",
+          "years": "1877 to 1938",
+          "note": "A philosopher who wrote in Urdu and Persian."
+        }
+      }
+    },
+    {
+      "number": 18,
+      "title": "The Signal",
+      "subtitle": "Travel companions, live",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d18-r-ktor-websockets",
+          "text": "Ktor WebSockets"
+        },
+        {
+          "id": "d18-r-heartbeats",
+          "text": "Heartbeats and reconnection"
+        }
+      ],
+      "practice": [
+        "A socket client that reconnects"
+      ],
+      "make": "Companions see each other’s entries and pins as they happen.",
+      "questions": [
+        "How do you recover messages missed while offline?"
+      ],
+      "targets": [
+        {
+          "id": "d18-read",
+          "text": "Read",
+          "followsReading": true
+        },
+        {
+          "id": "d18-practise-reconnecting",
+          "text": "Practise reconnecting",
+          "followsReading": false
+        },
+        {
+          "id": "d18-broadcast-entry",
+          "text": "Broadcast an entry",
+          "followsReading": false
+        },
+        {
+          "id": "d18-show-online",
+          "text": "Show who is online",
+          "followsReading": false
+        },
+        {
+          "id": "d18-push",
+          "text": "Push to GitHub",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "ये इश्क़ नहीं आसाँ इतना ही समझ लीजे",
+          "इक आग का दरिया है और डूब के जाना है"
+        ],
+        "urdu": [
+          "یہ عشق نہیں آساں اتنا ہی سمجھ لیجے",
+          "اک آگ کا دریا ہے اور ڈوب کے جانا ہے"
+        ],
+        "meaning": "Love is not easy; know only this much. It is a river of fire, and you cross it by going under.",
+        "poet": {
+          "name": "Jigar Moradabadi",
+          "years": "1890 to 1960",
+          "note": "Everyone knows the couplet. Fewer know who wrote it."
+        }
+      }
+    },
+    {
+      "number": 19,
+      "title": "The Mirror",
+      "subtitle": "Look closely, then polish",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d19-r-devtools-profiling",
+          "text": "DevTools memory and CPU profiling"
+        },
+        {
+          "id": "d19-r-flutter-leaks",
+          "text": "Common Flutter leaks"
+        },
+        {
+          "id": "d19-r-circuit-breaker",
+          "text": "The circuit breaker"
+        }
+      ],
+      "practice": [],
+      "make": "A painted route map, leaks fixed and heavy screens made light.",
+      "questions": [
+        "How would you track down a memory leak?"
+      ],
+      "targets": [
+        {
+          "id": "d19-read",
+          "text": "Read",
+          "followsReading": true
+        },
+        {
+          "id": "d19-paint-route",
+          "text": "Paint the route",
+          "followsReading": false
+        },
+        {
+          "id": "d19-fix-leaks",
+          "text": "Fix the leaks",
+          "followsReading": false
+        },
+        {
+          "id": "d19-harden-network",
+          "text": "Harden the network",
+          "followsReading": false
+        },
+        {
+          "id": "d19-push",
+          "text": "Push to GitHub",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "बस-कि दुश्वार है हर काम का आसाँ होना",
+          "आदमी को भी मुयस्सर नहीं इंसाँ होना"
+        ],
+        "urdu": [
+          "بسکہ دشوار ہے ہر کام کا آساں ہونا",
+          "آدمی کو بھی میسر نہیں انساں ہونا"
+        ],
+        "meaning": "How hard it is for any task to be easy. Even a man does not always manage to be human.",
+        "poet": {
+          "name": "Mirza Ghalib",
+          "years": "1797 to 1869",
+          "note": "Famous now, in debt for most of his life."
+        }
+      }
+    },
+    {
+      "number": 20,
+      "title": "The Gate",
+      "subtitle": "Nomad leaves home",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d20-r-app-signing",
+          "text": "App signing"
+        },
+        {
+          "id": "d20-r-store-listing",
+          "text": "Store listing requirements"
+        },
+        {
+          "id": "d20-r-privacy-policy",
+          "text": "Privacy policy rules"
+        }
+      ],
+      "practice": [],
+      "make": "A signed build, a store listing and a closed test with real people.",
+      "questions": [
+        "How does the upload key differ from the app signing key?"
+      ],
+      "targets": [
+        {
+          "id": "d20-read",
+          "text": "Read",
+          "followsReading": true
+        },
+        {
+          "id": "d20-sign-build",
+          "text": "Sign the build",
+          "followsReading": false
+        },
+        {
+          "id": "d20-write-listing",
+          "text": "Write the listing",
+          "followsReading": false
+        },
+        {
+          "id": "d20-invite-testers",
+          "text": "Invite the testers",
+          "followsReading": false
+        },
+        {
+          "id": "d20-push",
+          "text": "Push to GitHub",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "सब ठाठ पड़ा रह जावेगा",
+          "जब लाद चलेगा बंजारा"
+        ],
+        "urdu": [
+          "سب ٹھاٹھ پڑا رہ جاوے گا",
+          "جب لاد چلے گا بنجارا"
+        ],
+        "meaning": "All the finery will be left lying there when the nomad loads up and goes.",
+        "poet": {
+          "name": "Nazeer Akbarabadi",
+          "years": "1735 to 1830",
+          "note": "Agra’s poet of fairs, kites and bread, long ignored by critics for exactly that."
+        }
+      }
+    },
+    {
+      "number": 21,
+      "title": "System Design",
+      "subtitle": "Explain it with no notes",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d21-r-design-discussion",
+          "text": "The shape of a mobile design discussion"
+        },
+        {
+          "id": "d21-r-ddia-diagrams",
+          "text": "DDIA diagrams, once more"
+        }
+      ],
+      "practice": [],
+      "make": "Three timed sessions at a whiteboard, recorded.",
+      "questions": [],
+      "targets": [
+        {
+          "id": "d21-read",
+          "text": "Read",
+          "followsReading": true
+        },
+        {
+          "id": "d21-draw-nomad",
+          "text": "Draw Nomad from memory",
+          "followsReading": false
+        },
+        {
+          "id": "d21-offline-first",
+          "text": "Offline-first, 45 minutes",
+          "followsReading": false
+        },
+        {
+          "id": "d21-real-time-sync",
+          "text": "Real-time sync, 45 minutes",
+          "followsReading": false
+        },
+        {
+          "id": "d21-listen-back",
+          "text": "Listen to yourself",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "मैंने हँसना सीखा है",
+          "मैं नहीं जानती रोना"
+        ],
+        "urdu": [],
+        "meaning": "I have learned to laugh. I do not know how to weep.",
+        "poet": {
+          "name": "Subhadra Kumari Chauhan",
+          "years": "1904 to 1948",
+          "note": "Remembered for Jhansi ki Rani, seldom for her quieter poems."
+        }
+      }
+    },
+    {
+      "number": 22,
+      "title": "Live Coding",
+      "subtitle": "Thirty minutes, no help",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d22-r-own-code",
+          "text": "Your own code, days 4 to 20"
+        }
+      ],
+      "practice": [],
+      "make": "Ten challenges from memory, thinking aloud.",
+      "questions": [],
+      "targets": [
+        {
+          "id": "d22-choose-challenges",
+          "text": "Choose ten challenges",
+          "followsReading": false
+        },
+        {
+          "id": "d22-bloc-from-scratch",
+          "text": "A BLoC from scratch",
+          "followsReading": false
+        },
+        {
+          "id": "d22-render-object",
+          "text": "A render object",
+          "followsReading": false
+        },
+        {
+          "id": "d22-sync-queue",
+          "text": "A sync queue",
+          "followsReading": false
+        },
+        {
+          "id": "d22-platform-channel",
+          "text": "A platform channel",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "करत-करत अभ्यास के जड़मति होत सुजान",
+          "रसरी आवत-जात तें सिल पर परत निसान"
+        ],
+        "urdu": [],
+        "meaning": "With practice even a slow mind grows wise. A rope, coming and going, marks the stone.",
+        "poet": {
+          "name": "Vrind",
+          "years": "1643 to 1723",
+          "note": "A court poet whose line about practice outlived his name."
+        }
+      }
+    },
+    {
+      "number": 23,
+      "title": "Homecoming",
+      "subtitle": "Tell the whole story",
+      "isMilestone": false,
+      "reading": [
+        {
+          "id": "d23-r-readmes",
+          "text": "READMEs that people finish"
+        },
+        {
+          "id": "d23-r-story-shape",
+          "text": "How a good story is shaped"
+        }
+      ],
+      "practice": [],
+      "make": "Finished READMEs, a two-minute Nomad film and the whole story, told once more.",
+      "questions": [],
+      "targets": [
+        {
+          "id": "d23-read",
+          "text": "Read",
+          "followsReading": true
+        },
+        {
+          "id": "d23-finish-readmes",
+          "text": "Finish the READMEs",
+          "followsReading": false
+        },
+        {
+          "id": "d23-film-nomad",
+          "text": "Film Nomad",
+          "followsReading": false
+        },
+        {
+          "id": "d23-tell-story",
+          "text": "Tell the story aloud",
+          "followsReading": false
+        },
+        {
+          "id": "d23-look-back",
+          "text": "Look back",
+          "followsReading": false
+        }
+      ],
+      "verse": {
+        "hindi": [
+          "गोरी सोये सेज पर, मुख पर डाले केश",
+          "चल ख़ुसरो घर अपने, रैन भई चहूँ देश"
+        ],
+        "urdu": [],
+        "meaning": "She sleeps, her hair across her face. Come, Khusrau, go home. Night has fallen on every side.",
+        "poet": {
+          "name": "Amir Khusrau",
+          "years": "1253 to 1325",
+          "note": "Poet and musician of Delhi. The couplet is traditionally his."
+        }
+      }
+    }
+  ]
+}
