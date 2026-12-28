@@ -229,7 +229,7 @@
                         "lexeme": "bool",
                         "import_uri": "dart:core"
                       },
-                      ">('\"closed_at\" IS NULL OR (julianday(\"closed_at\") IS NOT NULL AND \"closed_at\" LIKE \\'____-__-__T%\\')')"
+                      ">('\"closed_at\" IS NULL OR (julianday(\"closed_at\") IS NOT NULL ' \"AND \\\"closed_at\\\" LIKE '____-__-__T%')\")"
                     ]
                   }
                 }
@@ -405,7 +405,7 @@
                         "lexeme": "bool",
                         "import_uri": "dart:core"
                       },
-                      ">('\"lit_at\" IS NULL OR (julianday(\"lit_at\") IS NOT NULL AND \"lit_at\" LIKE \\'____-__-__T%\\')')"
+                      ">('\"lit_at\" IS NULL OR (julianday(\"lit_at\") IS NOT NULL ' \"AND \\\"lit_at\\\" LIKE '____-__-__T%')\")"
                     ]
                   }
                 }
@@ -492,7 +492,7 @@
                         "lexeme": "bool",
                         "import_uri": "dart:core"
                       },
-                      ">('\"read_at\" IS NULL OR (julianday(\"read_at\") IS NOT NULL AND \"read_at\" LIKE \\'____-__-__T%\\')')"
+                      ">('\"read_at\" IS NULL OR (julianday(\"read_at\") IS NOT NULL ' \"AND \\\"read_at\\\" LIKE '____-__-__T%')\")"
                     ]
                   }
                 }

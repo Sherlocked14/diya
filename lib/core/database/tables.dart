@@ -34,7 +34,8 @@ class DayLogs extends Table {
   DateTimeColumn get closedAt => dateTime()
       .check(
         const CustomExpression<bool>(
-          '"closed_at" IS NULL OR (julianday("closed_at") IS NOT NULL AND "closed_at" LIKE \'____-__-__T%\')',
+          '"closed_at" IS NULL OR (julianday("closed_at") IS NOT NULL '
+          "AND \"closed_at\" LIKE '____-__-__T%')",
         ),
       )
       .nullable()();
@@ -65,7 +66,8 @@ class LitTargets extends Table {
   TextColumn get targetId => text()();
   DateTimeColumn get litAt => dateTime().check(
     const CustomExpression<bool>(
-      '"lit_at" IS NULL OR (julianday("lit_at") IS NOT NULL AND "lit_at" LIKE \'____-__-__T%\')',
+      '"lit_at" IS NULL OR (julianday("lit_at") IS NOT NULL '
+      "AND \"lit_at\" LIKE '____-__-__T%')",
     ),
   )();
 
@@ -79,7 +81,8 @@ class ReadItems extends Table {
   TextColumn get itemId => text()();
   DateTimeColumn get readAt => dateTime().check(
     const CustomExpression<bool>(
-      '"read_at" IS NULL OR (julianday("read_at") IS NOT NULL AND "read_at" LIKE \'____-__-__T%\')',
+      '"read_at" IS NULL OR (julianday("read_at") IS NOT NULL '
+      "AND \"read_at\" LIKE '____-__-__T%')",
     ),
   )();
 
