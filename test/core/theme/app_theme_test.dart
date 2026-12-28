@@ -233,6 +233,7 @@ void main() {
       check(t.title, 'RozhaOne', 34, 1.12);
       check(t.section, 'RozhaOne', 21, 1.2);
       check(t.body, 'Mukta', 16, 1.5);
+      check(t.target, 'Mukta', 17, 1.5);
       check(t.small, 'Mukta', 15, 1.5);
       check(t.verseHindi, 'RozhaOne', 25, 1.5);
       check(t.verseHindiBelow, 'Mukta', 18, 1.6);

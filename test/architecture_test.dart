@@ -40,6 +40,7 @@ void main() {
         'package:diya/features/plan/presentation/b.dart',
       ),
       ('goals/presentation/a.dart', '../../plan/data/b.dart'),
+      ('goals/presentation/a.dart', 'package:diya/app/router/routes.dart'),
     ];
 
     for (final (file, import) in allowed) {
@@ -98,6 +99,9 @@ bool isForbidden({required String from, required String import}) {
   if (path == null) {
     return source.layer == 'domain' && !_plainDart.contains(import);
   }
+
+  // Only the app knows how its features are wired and routed.
+  if (path.startsWith('lib/app/')) return true;
 
   final target = _Location.of(path);
   if (target == null) {

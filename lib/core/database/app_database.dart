@@ -23,6 +23,8 @@ part 'app_database.g.dart';
 class AppDatabase extends _$AppDatabase {
   new(super.e);
 
+  static const _pause = Duration(seconds: 1);
+
   @override
   int get schemaVersion => 1;
 
@@ -35,17 +37,22 @@ class AppDatabase extends _$AppDatabase {
   /// The result of [read] now, and again after any of [tables] changes.
   ///
   /// Each [read] runs in one transaction, so it never sees part of a change.
+  /// One that fails is tried again once, or the listener would stay out of date
+  /// until the next change.
   Stream<T> watchTogether<T>(
     List<TableInfo<Table, Object?>> tables,
     Future<T> Function() read,
   ) => Stream.multi((listener) {
     var isStale = false;
     var isReading = false;
+    Timer? again;
 
-    Future<void> refresh() async {
+    Future<void> refresh({bool isRetry = false}) async {
+      again?.cancel();
       isStale = true;
       if (isReading) return;
       isReading = true;
+      var mayRetry = !isRetry;
       while (isStale && listener.hasListener) {
         isStale = false;
         try {
@@ -53,7 +60,12 @@ class AppDatabase extends _$AppDatabase {
           if (!listener.isClosed) listener.add(value);
         } on Object catch (error, stackTrace) {
           if (!listener.isClosed) listener.addError(error, stackTrace);
+          if (mayRetry && !isStale && listener.hasListener) {
+            again = Timer(_pause, () => unawaited(refresh(isRetry: true)));
+          }
         }
+        // Another round means a change, which has a second try of its own.
+        mayRetry = true;
       }
       isReading = false;
     }
@@ -61,7 +73,10 @@ class AppDatabase extends _$AppDatabase {
     // Listening comes before the first read, so no change falls in between.
     final changes = tableUpdates(TableUpdateQuery.onAllTables(tables))
         .listen((_) => unawaited(refresh()), onDone: listener.close);
-    listener.onCancel = changes.cancel;
+    listener.onCancel = () {
+      again?.cancel();
+      return changes.cancel();
+    };
     unawaited(refresh());
   });
 }

@@ -1,0 +1,525 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:clock/clock.dart';
+import 'package:diya/core/theme/app_theme.dart';
+import 'package:diya/core/theme/diya_colors.dart';
+import 'package:diya/core/time/moment_cubit.dart';
+import 'package:diya/core/time/prahar.dart';
+import 'package:diya/features/journey/domain/entities/journey_progress.dart';
+import 'package:diya/features/journey/presentation/cubits/today_cubit.dart';
+import 'package:diya/features/journey/presentation/pages/today_page.dart';
+import 'package:diya/features/plan/domain/entities/plan.dart';
+import 'package:diya/shared/widgets/journey_row.dart';
+import 'package:diya/shared/widgets/sky_window.dart';
+import 'package:diya/shared/widgets/verse_view.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../helpers/fake_repositories.dart';
+import '../../../helpers/fonts.dart';
+import '../../../helpers/plan_days.dart';
+import '../../../helpers/pump_diya.dart';
+import '../../../helpers/screen.dart';
+
+const _failure = 'That could not be saved. Try again.';
+const _unreadable =
+    'Your progress could not be read. Nothing has been changed.';
+const _openPage = 'Open the day’s page';
+
+void main() {
+  final day8 = planDay(8);
+
+  late FakePlanRepository plan;
+  late FakeJourneyRepository journey;
+  late DateTime now;
+  late List<Object> opened;
+
+  setUpAll(loadFonts);
+  setUp(() {
+    plan = FakePlanRepository()..deliver();
+    journey = FakeJourneyRepository();
+    now = DateTime(2027, 1, 1, 10);
+    opened = [];
+  });
+
+  Future<void> open(WidgetTester tester, [JourneyProgress? progress]) async {
+    if (progress != null) journey.deliver(progress);
+    await withClock(Clock(() => now), () async {
+      await tester.pumpWidget(
+        BlocProvider(
+          create: (_) => MomentCubit(),
+          child: MaterialApp(
+            theme: AppTheme.of(Prahar.todi),
+            home: BlocProvider(
+              create: (context) => TodayCubit(plan, journey, context.read()),
+              child: TodayPage(
+                onOpenDay: (day) => opened.add(('day', day)),
+                onOpenVerse: (day) => opened.add(('verse', day)),
+                onCloseDay: () => opened.add('close'),
+              ),
+            ),
+          ),
+        ),
+      );
+    });
+    await tester.pump();
+    await tester.pump();
+  }
+
+  Future<void> tap(WidgetTester tester, Finder finder) async {
+    await tester.ensureVisible(finder);
+    await tester.tap(finder);
+    await tester.pump();
+    await tester.pump();
+  }
+
+  /// The haptic taps that the phone was asked for.
+  List<Object?> haptics(WidgetTester tester) {
+    final calls = <Object?>[];
+    final messenger = tester.binding.defaultBinaryMessenger
+      ..setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') calls.add(call.arguments);
+        return null;
+      });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    return calls;
+  }
+
+  Color? colorOf(WidgetTester tester, String text) =>
+      tester.renderObject<RenderParagraph>(find.text(text)).text.style!.color;
+
+  group('the open day', () {
+    testWidgets('shows its window, targets and verse', (tester) async {
+      await open(
+        tester,
+        begun(
+          firstDay: 8,
+          lit: {
+            8: {'d08-build', 'gone'},
+          },
+        ),
+      );
+      final window = tester.widget<SkyWindow>(find.byType(SkyWindow));
+      expect(window.title, 'SyncKit');
+      expect(window.prahar, Prahar.todi);
+      expect(window.lamps, [false, false, true, false, false]);
+      expect(find.text('Day 8 of 23'), findsOneWidget);
+      final row = tester.widget<JourneyRow>(find.byType(JourneyRow));
+      expect((row.position, row.total, row.positionClosed), (8, 23, false));
+      for (final target in day8.targets) {
+        expect(find.text(target.text), findsOneWidget);
+      }
+      expect(find.text(day8.verse.hindi.first), findsOneWidget);
+      expect(find.text(day8.verse.hindi.last), findsNothing);
+      expect(find.text(day8.verse.poet.name), findsOneWidget);
+    });
+
+    for (final (day, sentence) in [
+      (1, 'On time, ends 16 January'),
+      (2, 'One day behind, ends 17 January'),
+      (20, '19 days behind, ends 4 February'),
+    ]) {
+      testWidgets('on $day January it says "$sentence"', (tester) async {
+        now = DateTime(2027, 1, day, 10);
+        await open(tester, begun(firstDay: 8));
+        expect(find.text(sentence), findsOneWidget);
+        final soft = DiyaColors.of(Prahar.todi).soft;
+        expect(colorOf(tester, sentence), soft);
+        expect(colorOf(tester, 'Day 8 of 23'), isNot(soft));
+      });
+    }
+
+    testWidgets('begun early, it says it is ahead', (tester) async {
+      await open(
+        tester,
+        begun(firstDay: 7, logs: {7: closedLog(7, on: 1)}, begunEarly: {8}),
+      );
+      expect(find.text('One day ahead, ends 16 January'), findsOneWidget);
+    });
+
+    testWidgets('its links and its verse lead to their pages', (tester) async {
+      await open(tester, begun(firstDay: 8));
+      await tap(tester, find.text(_openPage));
+      await tap(tester, find.text('Close the day'));
+      await tap(tester, find.text(day8.verse.hindi.first));
+      await tap(tester, find.text(day8.verse.poet.name));
+      expect(opened, [('day', 8), 'close', ('verse', 8), ('verse', 8)]);
+    });
+  });
+
+  group('a target', () {
+    testWidgets('is announced with its state', (tester) async {
+      await open(
+        tester,
+        begun(
+          firstDay: 8,
+          lit: {
+            8: {'d08-push'},
+          },
+        ),
+      );
+      for (final (text, isLit) in [
+        ('Build SyncKit', false),
+        ('Push to GitHub', true),
+      ]) {
+        expect(
+          tester.getSemantics(find.text(text)),
+          isSemantics(
+            label: text,
+            isButton: true,
+            hasToggledState: true,
+            isToggled: isLit,
+            hasTapAction: true,
+          ),
+        );
+      }
+    });
+
+    testWidgets('is quieter once lit', (tester) async {
+      await open(
+        tester,
+        begun(
+          firstDay: 8,
+          lit: {
+            8: {'d08-push'},
+          },
+        ),
+      );
+      final colors = DiyaColors.of(Prahar.todi);
+      expect(colorOf(tester, 'Push to GitHub'), colors.soft);
+      expect(colorOf(tester, 'Build SyncKit'), colors.cream);
+    });
+
+    testWidgets('can be tapped anywhere in its row', (tester) async {
+      setScreen(tester, const Size(360, 1200));
+      await open(tester, begun(firstDay: 8));
+      final row = tester.getSemantics(find.text('Read')).rect.size;
+      expect(row.height, greaterThanOrEqualTo(48));
+      expect(row.width, 360 - 64);
+      final text = tester.getRect(find.text('Read'));
+      await tester.tapAt(Offset(360 - 40, text.center.dy + 22));
+      await tester.tapAt(Offset(34, text.center.dy - 22));
+      expect(journey.saves, hasLength(2));
+    });
+
+    testWidgets('changes only once it is saved', (tester) async {
+      await open(tester, begun(firstDay: 8));
+      List<bool> lamps() =>
+          tester.widget<SkyWindow>(find.byType(SkyWindow)).lamps;
+      await tap(tester, find.text('Build SyncKit'));
+      expect(journey.saves, [(day: 8, target: 'd08-build', lit: true)]);
+      expect(lamps(), everyElement(isFalse));
+      journey.deliver(
+        begun(
+          firstDay: 8,
+          lit: {
+            8: {'d08-build'},
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(lamps(), [false, false, true, false, false]);
+    });
+
+    testWidgets('gives a light haptic tap only when the owner lights it', (
+      tester,
+    ) async {
+      final taps = haptics(tester);
+      await open(tester, begun(firstDay: 8));
+      await tap(tester, find.text('Build SyncKit'));
+      expect(taps, ['HapticFeedbackType.lightImpact']);
+      await tap(tester, find.text('Build SyncKit'));
+      expect(taps, hasLength(1));
+      journey.deliver(
+        begun(
+          firstDay: 8,
+          lit: {
+            8: {'d08-push'},
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(taps, hasLength(1));
+      await tap(tester, find.text('Push to GitHub'));
+      expect(taps, hasLength(1));
+      await tap(tester, find.text('Read'));
+      expect(taps, hasLength(2));
+    });
+  });
+
+  testWidgets('a failed save is told until one works', (tester) async {
+    setScreen(tester, const Size(360, 640));
+    journey.onSave = () async => throw Exception('disk full');
+    await open(tester, begun(firstDay: 8));
+    expect(find.text(_failure), findsNothing);
+    await tester.ensureVisible(find.text('Read'));
+    await tester.pump();
+    final before = tester.getRect(find.text('Read'));
+    await tester.tap(find.text('Read'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      tester.getSemantics(find.text(_failure)),
+      isSemantics(label: _failure, isLiveRegion: true),
+    );
+    // In sight wherever the page is scrolled, and nothing jumps.
+    expect(tester.getRect(find.text(_failure)).bottom, lessThanOrEqualTo(640));
+    expect(find.text(_failure).hitTestable(), findsOneWidget);
+    expect(tester.getRect(find.text('Read')), before);
+
+    journey.onSave = () async {};
+    await tap(tester, find.text('Read'));
+    expect(find.text(_failure), findsNothing);
+  });
+
+  group('time passing', () {
+    testWidgets('a closed day gives way to the next at 4 am', (tester) async {
+      now = DateTime(2027, 1, 2, 3, 59);
+      await open(
+        tester,
+        begun(firstDay: 8, logs: {8: closedLog(8, on: 1, copy: day8)}),
+      );
+      expect(find.text('SyncKit is closed.'), findsOneWidget);
+      now = DateTime(2027, 1, 2, 4);
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pump();
+      expect(find.text('Day 9 of 23'), findsOneWidget);
+      expect(find.text('On time, ends 16 January'), findsOneWidget);
+    });
+
+    testWidgets('the window follows the hour', (tester) async {
+      now = DateTime(2027, 1, 1, 11, 59);
+      await open(tester, begun(firstDay: 8));
+      expect(find.text(Prahar.todi.caption), findsOneWidget);
+      now = DateTime(2027, 1, 1, 12);
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pump();
+      expect(find.text(Prahar.sarang.caption), findsOneWidget);
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('a closed day', () {
+    for (final (name, day) in [('resting', 8), ('complete', 23)]) {
+      testWidgets('when $name shows its saved title and verse', (tester) async {
+        final copy = planDay(day, title: 'As it was');
+        await open(
+          tester,
+          begun(
+            firstDay: day,
+            logs: {day: closedLog(day, on: 1, copy: copy)},
+          ),
+        );
+        expect(find.text('As it was is closed.'), findsOneWidget);
+        final row = tester.widget<JourneyRow>(find.byType(JourneyRow));
+        expect((row.position, row.total, row.positionClosed), (day, 23, true));
+        final verse = tester.widget<VerseView>(find.byType(VerseView)).verse;
+        expect(verse, copy.verse);
+      });
+    }
+  });
+
+  group('progress that cannot be read', () {
+    testWidgets('says so and can be tried again', (tester) async {
+      journey.fail();
+      await open(tester);
+      expect(find.text(_unreadable), findsOneWidget);
+      journey.deliverToNext(begun(firstDay: 8));
+      await tap(tester, find.text('Try again'));
+      expect(find.text(_unreadable), findsNothing);
+      expect(find.text('Day 8 of 23'), findsOneWidget);
+    });
+
+    testWidgets('keeps what is shown once something is', (tester) async {
+      await open(tester, begun(firstDay: 8));
+      journey.fail();
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(_unreadable), findsNothing);
+      expect(find.text('Day 8 of 23'), findsOneWidget);
+    });
+  });
+
+  testWidgets('a screen reader goes from top to bottom', (tester) async {
+    setScreen(tester, const Size(360, 1400));
+    now = DateTime(2027, 1, 2, 10);
+    journey.onSave = () async => throw Exception('disk full');
+    await open(tester, begun(firstDay: 8));
+    await tap(tester, find.text('Read'));
+    final nodes = tester.semantics.simulatedAccessibilityTraversal();
+    expect(nodes.map((node) => node.label), [
+      'SyncKit\n${Prahar.todi.caption}',
+      'Day 8 of 23',
+      'One day behind, ends 17 January',
+      '7 of 23 days closed',
+      for (final target in day8.targets) target.text,
+      _openPage,
+      'Close the day',
+      '${day8.verse.hindi.first}\n${day8.verse.poet.name}',
+      _failure,
+    ]);
+    expect(nodes.first, isSemantics(isHeader: true));
+    for (final node in nodes.skip(9).take(3)) {
+      expect(node, isSemantics(isButton: true, hasTapAction: true));
+    }
+  });
+
+  for (final isReduced in [true, false]) {
+    testWidgets('a lamp ${isReduced ? 'lights at once' : 'catches fire'} when '
+        'motion ${isReduced ? 'is' : 'is not'} reduced', (tester) async {
+      setReduceMotion(tester, on: isReduced);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await open(tester, begun(firstDay: 8));
+      now = DateTime(2027, 1, 1, 12);
+      await tester.pump(const Duration(minutes: 1));
+      await tap(tester, find.text('Build SyncKit'));
+      journey.deliver(
+        begun(
+          firstDay: 8,
+          lit: {
+            8: {'d08-build'},
+          },
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(isMoving(tester), !isReduced);
+      await tester.pumpAndSettle();
+    });
+  }
+
+  group('with the longest texts of the plan', () {
+    T longest<T>(Iterable<T> all, String Function(T) text) =>
+        all.reduce((a, b) => text(b).length > text(a).length ? b : a);
+
+    final days = FakePlanRepository.bundled.days;
+    final title = longest(days, (day) => day.title).title;
+    final target = longest([
+      for (final day in days) ...day.targets,
+    ], (target) => target.text).text;
+    final hindi = longest(days, (day) => day.verse.hindi.first).verse.hindi;
+    final poet = longest(days, (day) => day.verse.poet.name).verse.poet.name;
+
+    /// Day 8 with every text as long as it gets.
+    PlanDay longDay() => PlanDay(
+      number: 8,
+      title: title,
+      subtitle: day8.subtitle,
+      isMilestone: true,
+      reading: day8.reading,
+      practice: day8.practice,
+      make: day8.make,
+      questions: day8.questions,
+      targets: [
+        for (final PlanTarget(:id, :followsReading) in day8.targets)
+          PlanTarget(id: id, text: target, followsReading: followsReading),
+      ],
+      verse: Verse(
+        hindi: hindi,
+        urdu: const [],
+        meaning: day8.verse.meaning,
+        poet: Poet(name: poet, years: '', note: ''),
+      ),
+    );
+
+    for (final (size, scale) in [
+      for (final width in [320.0, 360.0, 380.0, 411.0])
+        for (final scale in [1.0, 1.3, 2.0]) (Size(width, 640), scale),
+      (const Size(800, 360), 1.0),
+      (const Size(800, 360), 2.0),
+    ]) {
+      testWidgets(
+        'all of it fits ${size.width} by ${size.height} at $scale times text',
+        (tester) async {
+          setScreen(tester, size, textScale: scale);
+          plan.deliver(planWith(longDay()));
+          now = DateTime(2027, 1, 19, 10);
+          journey.onSave = () async => throw Exception('disk full');
+          await open(tester, begun(firstDay: 8));
+          await tap(tester, find.text(target).first);
+          expect(find.text(_failure), findsOneWidget);
+          expect(tester.takeException(), isNull);
+
+          final texts = find.byType(Text);
+          for (var i = 0; i < texts.evaluate().length; i++) {
+            final text = texts.at(i);
+            await tester.ensureVisible(text);
+            await tester.pump();
+            final rect = tester.getRect(text);
+            final reason = tester.widget<Text>(text).data;
+            expect(rect.left, greaterThanOrEqualTo(0), reason: reason);
+            expect(rect.right, lessThanOrEqualTo(size.width), reason: reason);
+            expect(rect.bottom, lessThanOrEqualTo(size.height), reason: reason);
+            // A narrower box than the longest word would cut it in two.
+            final paragraph = tester.renderObject<RenderParagraph>(
+              find.descendant(of: text, matching: find.byType(RichText)),
+            );
+            expect(
+              paragraph.getMinIntrinsicWidth(double.infinity),
+              lessThanOrEqualTo(paragraph.size.width + 0.01),
+              reason: reason,
+            );
+          }
+          await tap(tester, find.text(poet));
+          expect(opened, [('verse', 8)]);
+        },
+      );
+    }
+  });
+
+  for (final width in [800.0, 1200.0]) {
+    testWidgets('content is 480 wide and centred, $width wide', (tester) async {
+      setScreen(tester, Size(width, 400));
+      await open(tester, begun(firstDay: 8));
+      final window = tester.getRect(find.byType(SkyWindow));
+      expect(window.width, 480);
+      expect(window.center.dx, width / 2);
+      for (final target in day8.targets) {
+        final row = tester.getSemantics(find.text(target.text)).rect;
+        expect(row.width, 480 - 64);
+      }
+
+      // The empty sides scroll too, for a thumb at the edge.
+      await tester.dragFrom(const Offset(20, 300), const Offset(0, -100));
+      await tester.pump();
+      expect(tester.getRect(find.byType(SkyWindow)).top, lessThan(0));
+
+      journey.deliver(
+        begun(firstDay: 8, logs: {8: closedLog(8, on: 1, copy: day8)}),
+      );
+      await tester.pumpAndSettle();
+      final verse = tester.getRect(find.byType(VerseView));
+      expect(verse.width, lessThanOrEqualTo(480));
+      expect(verse.center.dx, width / 2);
+    });
+  }
+
+  testWidgets('it stays clear of the system bars', (tester) async {
+    setScreen(tester, const Size(360, 640));
+    tester.view.padding = const FakeViewPadding(top: 40);
+    await open(tester, begun(firstDay: 8));
+    expect(
+      tester.getRect(find.byType(SkyWindow)).top,
+      greaterThanOrEqualTo(40),
+    );
+  });
+
+  testWidgets('leaving Today lets go of the journey', (tester) async {
+    await open(tester, begun(firstDay: 8));
+    final saving = Completer<void>();
+    journey.onSave = () => saving.future;
+    await tap(tester, find.text('Read'));
+    await tester.pumpWidget(const SizedBox());
+    saving.completeError(Exception('disk full'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(max(journey.listeners, plan.listeners), 0);
+  });
+}

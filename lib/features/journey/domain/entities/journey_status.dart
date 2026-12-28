@@ -5,6 +5,7 @@ import 'package:equatable/equatable.dart';
 class JourneyStatus extends Equatable {
   const new({
     required this.position,
+    required this.totalDays,
     required this.calendarDay,
     required this.drift,
     required this.isResting,
@@ -14,6 +15,9 @@ class JourneyStatus extends Equatable {
 
   /// The plan day to show.
   final int position;
+
+  /// How many days the plan has.
+  final int totalDays;
 
   /// The plan day the calendar has reached.
   final int calendarDay;
@@ -31,6 +35,7 @@ class JourneyStatus extends Equatable {
   @override
   List<Object?> get props => [
     position,
+    totalDays,
     calendarDay,
     drift,
     isResting,

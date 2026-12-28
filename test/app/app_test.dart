@@ -10,6 +10,7 @@ import 'package:diya/core/time/prahar.dart';
 import 'package:diya/features/journey/domain/repositories/journey_repository.dart';
 import 'package:diya/features/journey/domain/usecases/start_journey.dart';
 import 'package:diya/features/journey/presentation/pages/start_page.dart';
+import 'package:diya/features/journey/presentation/pages/today_page.dart';
 import 'package:diya/features/plan/domain/repositories/plan_repository.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -94,12 +95,14 @@ void main() {
       });
     }
 
-    testWidgets('the journey is read once', (tester) async {
+    testWidgets('the journey is read once to open, and once by Today', (
+      tester,
+    ) async {
       journey.deliver(begun());
       await open(tester);
       await tester.pumpAndSettle();
-      expect(journey.reads, 1);
-      expect(journey.listeners, 1);
+      expect(journey.reads, 2);
+      expect(journey.listeners, 2);
     });
 
     testWidgets('closing the app while it loads leaves no frame held', (
@@ -347,7 +350,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 20));
         expect(isMoving(tester), !isReduced);
         await tester.pumpAndSettle();
-        expect(find.text('Close the day'), findsNothing);
+        expect(find.byType(TodayPage), findsOneWidget);
       },
     );
   }

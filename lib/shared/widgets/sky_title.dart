@@ -29,27 +29,30 @@ class SkyTitle extends StatelessWidget {
     final isLong = title.characters.length > _longestHero;
 
     return MergeSemantics(
-      child: SizedBox(
-        width: width,
-        child: Column(
-          children: [
-            _Line(
-              title,
-              style: (isLong ? text.heroLong : text.hero).copyWith(
-                color: color,
+      child: Semantics(
+        header: true,
+        child: SizedBox(
+          width: width,
+          child: Column(
+            children: [
+              _Line(
+                title,
+                style: (isLong ? text.heroLong : text.hero).copyWith(
+                  color: color,
+                ),
+                width: width * _titleWidth,
+                // Already the largest text in the app, with no room for more.
+                scaler: TextScaler.noScaling,
               ),
-              width: width * _titleWidth,
-              // Already the largest text in the app, with no room for more.
-              scaler: TextScaler.noScaling,
-            ),
-            const SizedBox(height: 4),
-            _Line(
-              caption,
-              style: text.small.copyWith(color: color),
-              width: width * _captionWidth,
-              scaler: MediaQuery.textScalerOf(context),
-            ),
-          ],
+              const SizedBox(height: 4),
+              _Line(
+                caption,
+                style: text.small.copyWith(color: color),
+                width: width * _captionWidth,
+                scaler: MediaQuery.textScalerOf(context),
+              ),
+            ],
+          ),
         ),
       ),
     );

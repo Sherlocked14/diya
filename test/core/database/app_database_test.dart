@@ -4,6 +4,7 @@ import 'package:diya/core/database/app_database.dart';
 import 'package:diya/core/time/app_date.dart';
 import 'package:drift/drift.dart' show TableUpdate, TableUpdateQuery, Value;
 import 'package:drift/native.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/database.dart';
@@ -197,6 +198,137 @@ void main() {
       await pumpEventQueue();
 
       expect(events, [isA<StateError>(), 1]);
+    });
+
+    group('a failed read', () {
+      late int reads;
+      late bool isBroken;
+      late List<Object> events;
+
+      /// Runs [body] in faked time, once the first read has failed.
+      void afterFailing(
+        void Function(FakeAsync async, StreamSubscription<int> listening) body,
+      ) => fakeAsync((async) {
+        reads = 0;
+        isBroken = true;
+        events = [];
+        final listening = db
+            .watchTogether([db.notes], () async {
+              reads++;
+              if (isBroken) throw StateError('broken');
+              return await count('notes');
+            })
+            .listen(events.add, onError: events.add);
+        async.elapse(Duration.zero);
+        expect(events, [isA<StateError>()]);
+        body(async, listening);
+        unawaited(listening.cancel());
+        async.elapse(Duration.zero);
+        expect(async.pendingTimers, isEmpty);
+      });
+
+      test('is tried again after one second', () {
+        afterFailing((async, _) {
+          isBroken = false;
+          async.elapse(const Duration(milliseconds: 999));
+          expect(reads, 1);
+          async.elapse(const Duration(milliseconds: 1));
+          expect(events, [isA<StateError>(), 0]);
+          async.elapse(const Duration(minutes: 1));
+          expect(reads, 2);
+        });
+      });
+
+      test('is tried again only once', () {
+        afterFailing((async, _) {
+          async.elapse(const Duration(minutes: 1));
+          expect(events, [isA<StateError>(), isA<StateError>()]);
+          expect(reads, 2);
+        });
+      });
+
+      test('is not tried again once a change has been read', () {
+        afterFailing((async, _) {
+          isBroken = false;
+          db.markTablesUpdated([db.notes]);
+          async.elapse(const Duration(minutes: 1));
+          expect(events, [isA<StateError>(), 0]);
+          expect(reads, 2);
+        });
+      });
+
+      test('after a later change has a second try of its own', () {
+        afterFailing((async, _) {
+          async.elapse(const Duration(minutes: 1));
+          db.markTablesUpdated([db.notes]);
+          async.elapse(Duration.zero);
+          expect(reads, 3);
+          async.elapse(const Duration(minutes: 1));
+          expect(reads, 4);
+        });
+      });
+
+      test('leaves a change during the second try with one of its own', () {
+        fakeAsync((async) {
+          final tries = [for (var i = 0; i < 4; i++) Completer<void>()];
+          var reads = 0;
+          final listening = db
+              .watchTogether([db.notes], () => tries[reads++].future)
+              .listen((_) {}, onError: (_) {});
+          void fail(int i) {
+            tries[i].completeError(StateError('broken'));
+            async.elapse(Duration.zero);
+          }
+
+          async.elapse(Duration.zero);
+          fail(0);
+          async.elapse(const Duration(seconds: 1));
+          expect(reads, 2);
+          db.markTablesUpdated([db.notes]);
+          async.elapse(Duration.zero);
+          fail(1);
+          expect(reads, 3);
+          fail(2);
+          async.elapse(const Duration(seconds: 1));
+          expect(reads, 4);
+          fail(3);
+          async.elapse(const Duration(minutes: 1));
+          expect(reads, 4);
+          unawaited(listening.cancel());
+        });
+      });
+
+      test('is not tried again for a listener that has left', () {
+        afterFailing((async, listening) {
+          expect(async.pendingTimers, isNotEmpty);
+          unawaited(listening.cancel());
+          expect(async.pendingTimers, isEmpty);
+          async.elapse(const Duration(minutes: 1));
+          expect(reads, 1);
+        });
+      });
+
+      test('that ends after the listener left is not tried again', () {
+        fakeAsync((async) {
+          final reading = Completer<void>();
+          final listening = db
+              .watchTogether([db.notes], () => reading.future)
+              .listen((_) {});
+          async.elapse(Duration.zero);
+          unawaited(listening.cancel());
+          reading.completeError(StateError('broken'));
+          async.elapse(Duration.zero);
+          expect(async.pendingTimers, isEmpty);
+        });
+      });
+
+      test('is not tried again on a closed database', () {
+        afterFailing((async, _) {
+          unawaited(db.close());
+          async.elapse(const Duration(minutes: 1));
+          expect(reads, 1);
+        });
+      });
     });
 
     test('closing the database ends the stream', () async {
