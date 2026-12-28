@@ -1,0 +1,1 @@
+enum GoalRepeat { daily, once }

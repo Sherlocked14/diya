@@ -5,3 +5,8 @@ targets:
         options:
           checked: true
           explicit_to_json: true
+      drift_dev:
+        options:
+          store_date_time_values_as_text: true
+          databases:
+            diya: lib/core/database/app_database.dart
