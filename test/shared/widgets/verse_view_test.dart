@@ -116,14 +116,14 @@ void main() {
       required double size,
       required bool isWhole,
       double textScale = 1,
-      double letterSpacing = 0,
+      double wordSpacing = 0,
       List<String>? lines,
     }) async {
       final reason = '$width wide at $textScale times';
       await pumpDiya(
         tester,
         DefaultTextStyle.merge(
-          style: TextStyle(letterSpacing: letterSpacing),
+          style: TextStyle(wordSpacing: wordSpacing),
           child: VerseView(verse: verse(urdu: lines)),
         ),
         width: width,
@@ -169,9 +169,9 @@ void main() {
         width: 1008,
         size: 23,
         isWhole: true,
-        letterSpacing: 5,
-        // Joined scripts ignore letter spacing, so this line is not in Urdu.
-        lines: ['a' * 36],
+        wordSpacing: 10,
+        // 18 letters and 18 spaces.
+        lines: ['${'a ' * 17} a'],
       );
     });
   });
