@@ -56,33 +56,43 @@ void main() {
   Future<void> atNow(Future<void> Function() run) =>
       withClock(Clock(() => now), run);
 
-  Future<void> open(WidgetTester tester, [JourneyProgress? progress]) =>
-      atNow(() async {
-        if (progress != null) journey.deliver(progress);
-        await tester.pumpWidget(const SizedBox());
-        await tester.pumpWidget(
-          BlocProvider(
-            create: (_) => MomentCubit(),
-            child: MaterialApp(
-              theme: AppTheme.of(Prahar.todi),
-              home: MultiBlocProvider(
-                providers: [
-                  BlocProvider(
-                    create: (context) =>
-                        RecordCubit(plan, journey, context.read()),
-                  ),
-                  BlocProvider(
-                    create: (_) =>
-                        BackupCubit(backups, exchange, onRestore: restored.add),
-                  ),
-                ],
-                child: RecordPage(onOpenVerse: opened.add),
+  /// With [pages], the page is the second of two that lie side by side.
+  Future<void> open(
+    WidgetTester tester, [
+    JourneyProgress? progress,
+    PageController? pages,
+  ]) => atNow(() async {
+    final page = RecordPage(onOpenVerse: opened.add);
+    if (progress != null) journey.deliver(progress);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      BlocProvider(
+        create: (_) => MomentCubit(),
+        child: MaterialApp(
+          theme: AppTheme.of(Prahar.todi),
+          home: MultiBlocProvider(
+            providers: [
+              BlocProvider(
+                create: (context) => RecordCubit(plan, journey, context.read()),
               ),
-            ),
+              BlocProvider(
+                create: (_) =>
+                    BackupCubit(backups, exchange, onRestore: restored.add),
+              ),
+            ],
+            child: pages == null
+                ? page
+                : PageView(
+                    controller: pages,
+                    allowImplicitScrolling: true,
+                    children: [const SizedBox(), page],
+                  ),
           ),
-        );
-        await tester.pumpAndSettle();
-      });
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  });
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
     await tester.ensureVisible(finder);
@@ -272,6 +282,30 @@ void main() {
         tester.getSemantics(find.text('No room.')),
         isSemantics(isLiveRegion: true),
       );
+    });
+
+    testWidgets('a failure scrolls its own page and nothing around it', (
+      tester,
+    ) async {
+      final made = Completer<Result<File>>();
+      backups.onExport = () => made.future;
+      final pages = PageController(initialPage: 1);
+      addTearDown(pages.dispose);
+      setScreen(tester, const Size(360, 640));
+      await open(tester, all(line: 'A line'), pages);
+      await tester.ensureVisible(find.text('Export a backup'));
+      await tester.tap(find.text('Export a backup'));
+      await tester.pump();
+
+      pages.jumpToPage(0);
+      await tester.pumpAndSettle();
+      made.complete(const Err('No room.'));
+      await tester.pumpAndSettle();
+      expect(pages.page, 0);
+
+      pages.jumpToPage(1);
+      await tester.pumpAndSettle();
+      expect(find.text('No room.').hitTestable(), findsOneWidget);
     });
   });
 

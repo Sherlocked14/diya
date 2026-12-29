@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:diya/app/injection.dart';
 import 'package:diya/app/router/restore_scope.dart';
+import 'package:diya/app/router/tab_pages.dart';
 import 'package:diya/app/router/tab_shell.dart';
 import 'package:diya/features/goals/presentation/cubits/goals_cubit.dart';
 import 'package:diya/features/goals/presentation/pages/goals_page.dart';
@@ -46,6 +47,16 @@ final rootNavigatorKey = GlobalKey<NavigatorState>();
 class TabsRoute extends StatefulShellRouteData {
   const new();
 
+  static Widget $navigatorContainerBuilder(
+    BuildContext context,
+    StatefulNavigationShell shell,
+    List<Widget> tabs,
+  ) => TabPages(
+    current: shell.currentIndex,
+    onSwiped: (i) => openTab(shell, i),
+    children: tabs,
+  );
+
   @override
   Widget builder(
     BuildContext context,
@@ -54,20 +65,31 @@ class TabsRoute extends StatefulShellRouteData {
   ) => TabShell(navigationShell);
 }
 
+// Each tab has its page before it is first opened, or a swipe would bring in an
+// empty one. TabPages decides when that page is built.
+
 class TodayBranch extends StatefulShellBranchData {
   const new();
+
+  static const $preload = true;
 }
 
 class PlanBranch extends StatefulShellBranchData {
   const new();
+
+  static const $preload = true;
 }
 
 class GoalsBranch extends StatefulShellBranchData {
   const new();
+
+  static const $preload = true;
 }
 
 class RecordBranch extends StatefulShellBranchData {
   const new();
+
+  static const $preload = true;
 }
 
 class TodayRoute extends GoRouteData with $TodayRoute {

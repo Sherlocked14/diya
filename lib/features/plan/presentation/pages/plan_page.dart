@@ -60,8 +60,9 @@ class _DaysState extends State<_Days> {
   /// the current day stands is only known after that.
   bool _isPlaced = false;
 
-  /// What the list was last laid out for.
-  (Size, TextScaler)? _sizes;
+  /// What the list was last laid out for. The width is its own: away from the
+  /// open tab it follows a turn of the phone only on the way back.
+  (Size, TextScaler, double width)? _sizes;
 
   /// Where the current day stood then, from the top of the list, and how much
   /// of the list the screen showed.
@@ -88,9 +89,9 @@ class _DaysState extends State<_Days> {
     return place.bottom > offset && place.top < offset + place.screen;
   }
 
-  /// Runs while the list is being laid out, and so not under another page. A
-  /// turn of the phone there is noticed on the way back.
-  void _beforeLayout((Size, TextScaler) sizes) {
+  /// Runs while the list is being laid out: also beside another tab, but not
+  /// under another page. A turn of the phone there is noticed on the way back.
+  void _beforeLayout((Size, TextScaler, double width) sizes) {
     if (_sizes != sizes && _isInSight) _isPlaced = false;
     _sizes = sizes;
     WidgetsBinding.instance.addPostFrameCallback((_) => _afterLayout());
@@ -115,10 +116,11 @@ class _DaysState extends State<_Days> {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, _) {
+    builder: (context, constraints) {
       _beforeLayout((
         MediaQuery.sizeOf(context),
         MediaQuery.textScalerOf(context),
+        constraints.maxWidth,
       ));
       return Opacity(
         opacity: _isPlaced ? 1 : 0,

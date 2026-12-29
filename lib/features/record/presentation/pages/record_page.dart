@@ -146,8 +146,9 @@ class _BackupLinks extends StatelessWidget {
   void _keepInSight(BuildContext context) =>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!context.mounted) return;
-        Scrollable.ensureVisible(
-          context,
+        // Scrollable.ensureVisible would also open this tab from another one.
+        Scrollable.of(context).position.ensureVisible(
+          context.findRenderObject()!,
           alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
         );
       });
