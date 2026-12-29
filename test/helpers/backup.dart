@@ -139,6 +139,71 @@ class StoredJourney {
       );
     }
   }
+
+  /// Day 1 is open again after day 2 was closed. That takes a [ReopenDay] and a
+  /// [CloseDay] that both read the journey before either has written.
+  Future<void> closeOverOpenDay() async {
+    await StartJourney(journey)(1);
+    await closeDay(day: 1, hours: 9, line: 'First');
+    await beginNextDay();
+    await Future.wait([
+      reopenDay(1),
+      closeDay(day: 2, hours: 8, line: 'Second'),
+    ]);
+  }
+
+  /// Does several things at once, again and again, chosen by [seed]. Each is
+  /// begun before the others have finished.
+  Future<void> race(int seed) async {
+    final random = Random(seed);
+    final rounds = 1 + random.nextInt(25);
+    var now = DateTime(2027, 1, 1, 20);
+    await withClock(Clock(() => now), () async {
+      await Future.wait([
+        for (var i = 0; i < 2; i++)
+          StartJourney(journey)(1 + random.nextInt(21)),
+      ]);
+      for (var round = 0; round < rounds; round++) {
+        now = now.add(Duration(hours: random.nextInt(30) - 4));
+        final progress = (await journey.watch().first)!;
+        final closed = progress.closedOn.keys.toList()..sort();
+        final last = closed.lastOrNull ?? progress.firstDay;
+        int near() =>
+            (last + random.nextInt(3) - random.nextInt(2)).clamp(1, 23);
+        final today = AppDate.of(now);
+        // The next day has to be open for closing it to meet a reopening.
+        await beginNextDay();
+        await Future.wait([
+          for (var i = 0; i < 2 + random.nextInt(4); i++)
+            Future.sync(() async {
+              // Shorter than a turn of the event loop, in which one of these
+              // can finish altogether.
+              for (var waits = random.nextInt(40); waits > 0; waits--) {
+                await null;
+              }
+              final goal = 1 + random.nextInt(4);
+              try {
+                await switch (random.nextInt(14)) {
+                  0 ||
+                  1 ||
+                  2 ||
+                  3 ||
+                  4 => closeDay(day: near(), hours: 1, line: ''),
+                  5 || 6 => reopenDay(last),
+                  7 || 8 => beginNextDay(),
+                  9 => journey.setLit(near(), 'a', lit: random.nextBool()),
+                  10 => goals.add('Goal', GoalRepeat.daily, today),
+                  11 => goals.setTicked(goal, today, ticked: random.nextBool()),
+                  _ => goals.remove(goal, today),
+                };
+              } on Object {
+                // A tick for a goal that is not there yet.
+              }
+            }),
+        ]);
+      }
+    });
+  }
 }
 
 /// Stands in for the share sheet and the file picker.

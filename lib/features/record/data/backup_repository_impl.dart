@@ -79,6 +79,9 @@ class BackupRepositoryImpl implements BackupRepository {
     for (final name in tableNames.toList().reversed) {
       await _db.customStatement('DELETE FROM "$name"');
     }
+    // Where SQLite keeps the highest number a goal ever had. It would go on
+    // from there, and not from the goals of the backup.
+    await _db.customStatement('DELETE FROM sqlite_sequence');
     for (final name in tableNames) {
       for (final row in tables[name]!) {
         final columns = row.keys.map((column) => '"$column"').join(', ');

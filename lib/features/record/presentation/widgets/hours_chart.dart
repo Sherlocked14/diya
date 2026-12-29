@@ -9,7 +9,6 @@ class HoursChart extends StatelessWidget {
   const new({required this.hours, required this.totalDays, super.key});
 
   static const _height = 92.0;
-  static const _gap = 5.0;
 
   /// The hours that fill the chart, unless a day had more.
   static const _full = 12;
@@ -42,7 +41,7 @@ class HoursChart extends StatelessWidget {
             child: SizedBox(
               height: _height,
               child: Row(
-                spacing: _gap,
+                spacing: Space.xs,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   for (var day = 1; day <= totalDays; day++)

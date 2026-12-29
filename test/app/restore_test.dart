@@ -4,22 +4,29 @@ import 'dart:io';
 import 'package:clock/clock.dart';
 import 'package:diya/app/app.dart';
 import 'package:diya/app/injection.dart';
+import 'package:diya/app/startup/startup_cubit.dart';
 import 'package:diya/core/database/app_database.dart';
 import 'package:diya/core/time/app_date.dart';
 import 'package:diya/features/journey/domain/repositories/journey_repository.dart';
 import 'package:diya/features/journey/presentation/pages/start_page.dart';
 import 'package:diya/features/journey/presentation/pages/today_page.dart';
+import 'package:diya/features/plan/presentation/pages/day_page.dart';
 import 'package:diya/features/plan/presentation/pages/verse_page.dart';
 import 'package:diya/features/record/presentation/pages/record_page.dart';
+import 'package:diya/features/record/presentation/widgets/diary_entry_tile.dart';
 import 'package:diya/shared/widgets/diya_button.dart';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/backup.dart';
 import '../helpers/configure_offline.dart';
 import '../helpers/database.dart';
+import '../helpers/fake_network.dart';
+import '../helpers/lifecycle.dart';
 import '../helpers/plan_days.dart';
 
 /// These use the real repositories, wiring, files and a database file. Only
@@ -30,6 +37,7 @@ void main() {
   late DateTime now;
   late FakeBackupExchange exchange;
   late _Connections connections;
+  late FakeNetwork network;
   final field = find.byType(EditableText);
 
   setUp(() {
@@ -39,6 +47,7 @@ void main() {
     file = File('${folder.path}/diya.sqlite');
     exchange = FakeBackupExchange();
     connections = _Connections();
+    network = FakeNetwork();
   });
 
   Future<void> configure() async {
@@ -46,6 +55,7 @@ void main() {
     await configureOffline(
       openDatabase: () => NativeDatabase(file).interceptWith(connections),
       temporaryFolder: folder,
+      network: network,
       exchange: exchange,
     );
   }
@@ -272,6 +282,60 @@ void main() {
   );
 
   testWidgets(
+    'what the app itself kept from before is let go',
+    (tester) => atNow(DateTime(2027, 1, 1, 20), () async {
+      final observer = Bloc.observer;
+      final closed = <BlocBase<Object?>>[];
+      Bloc.observer = _Closings(closed);
+      addTearDown(() => Bloc.observer = observer);
+      await begin(tester, begun);
+      await export(tester);
+      final router = GoRouter.of(tester.element(find.byType(RecordPage)));
+      expect(closed.whereType<StartupCubit>(), isEmpty);
+      await restore(tester);
+
+      expect(closed.whereType<StartupCubit>(), hasLength(1));
+      expect(
+        () => router.routerDelegate.addListener(() {}),
+        throwsFlutterError,
+      );
+      // Only one object looks for a newer plan on the way back.
+      await waitUntil(tester, () => network.made == 2);
+      now = now.add(const Duration(hours: 2));
+      leaveAndComeBack(tester);
+      await settle(tester);
+      expect(network.made, 3);
+    }),
+  );
+
+  testWidgets(
+    'a journey with a day closed over an open one goes on, and can be restored',
+    (tester) => atNow(DateTime(2027, 1, 1, 20), () async {
+      await begin(tester, (stored) => stored.closeOverOpenDay());
+      final before = await stored(tester);
+      await export(tester);
+      expect(find.text('8 hours so far'), findsOneWidget);
+      await restore(tester);
+      expect(await stored(tester), before);
+      expect(find.text('Day 1 of 23'), findsOneWidget);
+      await tap(tester, find.text('Plan'));
+      await tap(tester, find.text(planDay(2).title));
+      expect(find.byType(DayPage), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tap(tester, find.text('Back'));
+
+      await tap(tester, find.text('Today'));
+      await tap(tester, find.text('Close the day'));
+      await tap(tester, find.byType(DiyaButton));
+      expect(find.text('${planDay(2).title} is closed.'), findsOneWidget);
+      await tap(tester, find.text('Begin ${planDay(3).title} now'));
+      expect(find.text('Day 3 of 23'), findsOneWidget);
+      await tap(tester, find.text('Record'));
+      expect(find.byType(DiaryEntryTile), findsNWidgets(2));
+    }),
+  );
+
+  testWidgets(
     'if the database fails at the very end, nothing has changed and Record '
     'says so',
     (tester) => atNow(DateTime(2027, 1, 1, 20), () async {
@@ -437,5 +501,18 @@ class _Connections extends QueryInterceptor {
   ) async {
     await stuck?.future;
     return await super.runSelect(executor, statement, args);
+  }
+}
+
+/// Remembers every cubit that closes.
+class _Closings extends BlocObserver {
+  const new(this.closed);
+
+  final List<BlocBase<Object?>> closed;
+
+  @override
+  void onClose(BlocBase<Object?> bloc) {
+    super.onClose(bloc);
+    closed.add(bloc);
   }
 }

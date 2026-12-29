@@ -7,6 +7,7 @@ import 'package:diya/core/database/app_database.dart';
 import 'package:diya/core/result/result.dart';
 import 'package:diya/core/time/app_date.dart';
 import 'package:diya/features/record/data/backup_repository_impl.dart';
+import 'package:diya/features/record/data/models/backup_model.dart';
 import 'package:diya/features/record/domain/entities/backup.dart';
 import 'package:diya/features/record/domain/repositories/backup_repository.dart';
 import 'package:drift/drift.dart' hide isNull;
@@ -132,6 +133,32 @@ void main() {
       });
       expect((await rawTables(db))['day_logs'], hasLength(2));
       await expectSameIn(memoryDatabase());
+    });
+
+    test('with a day closed after one that was opened again', () async {
+      await stored.closeOverOpenDay();
+      final logs = (await rawTables(db))['day_logs']!;
+      expect([for (final log in logs) log['closed_on'] != null], [false, true]);
+      await expectSameIn(memoryDatabase());
+    });
+
+    test('whatever is done at the same time', () async {
+      var closedOverOpen = 0;
+      for (var seed = 0; seed < 60; seed++) {
+        final source = memoryDatabase();
+        await StoredJourney(source).race(seed);
+        final before = await rawTables(source);
+        final target = memoryDatabase();
+        final backup = await checked(await exported(repositoryOf(source)));
+        expect(await repositoryOf(target).restore(backup), isA<Ok<void>>());
+        expect(await rawTables(target), before, reason: 'seed $seed');
+        final states = [
+          for (final log in before['day_logs']!) log['closed_on'] != null,
+        ];
+        if (states.join(' ').contains('false true')) closedOverOpen++;
+      }
+      // Or the orders tried were not odd enough to prove anything.
+      expect(closedOverOpen, greaterThan(0));
     });
 
     for (var seed = 0; seed < 30; seed++) {
@@ -495,13 +522,18 @@ void main() {
           rows(json, 'day_logs').add({...row(json, 'day_logs'), 'day': 3}),
       'a closed day after one that is not': (json) =>
           row(json, 'day_logs', 1)['day'] = 7,
-      'a closed day after a reopened one': (json) =>
-          rows(json, 'day_logs').add({...row(json, 'day_logs'), 'day': 7}),
 
       for (final text in ['', '  ', 'x' * 61, 7])
         'a goal "$text"': (json) => row(json, 'goals')['text'] = text,
       'a weekly goal': (json) => row(json, 'goals')['repeat'] = 'weekly',
-      for (final id in [0, -1, 1.0, '1', (1 << 62) - 1 + (1 << 62)])
+      for (final id in [
+        0,
+        -1,
+        1.0,
+        '1',
+        1000000003, // One more than two goals leave room for.
+        (1 << 62) - 1 + (1 << 62),
+      ])
         'goal number $id ${id.runtimeType}': (json) {
           row(json, 'goals')['id'] = id;
           row(json, 'goal_ticks')['goal_id'] = id;
@@ -511,6 +543,41 @@ void main() {
     };
     for (final MapEntry(key: name, value: change) in changes.entries) {
       test(name, () async => expect(await problemAfter(change), _damaged));
+    }
+
+    // JSON can be read with both of these in it, but not written.
+    final deep = '${'[' * 200000}${']' * 200000}';
+    for (final (name, value) in [('a deep list', deep), ('1e999', '1e999')]) {
+      test('$name anywhere, without throwing', () async {
+        final good = (await exported()).readAsStringSync();
+        final json = jsonDecode(good) as Json;
+        const marker = 'put it here';
+        String? messageOf(String text) =>
+            switch (BackupModel.decode(utf8.encode(text))) {
+              Ok() => null,
+              Err(:final message) => message,
+            };
+        void expectDamaged(Json parent, String key) {
+          final before = parent[key];
+          parent[key] = marker;
+          final text = jsonEncode(json).replaceFirst('"$marker"', value);
+          expect(messageOf(text), _damaged, reason: key);
+          parent[key] = before;
+        }
+
+        expectDamaged(json, 'backupVersion');
+        expectDamaged(json, 'madeAt');
+        expectDamaged(json, 'tables');
+        final tables = json['tables'] as Json;
+        for (final table in tables.keys.toList()) {
+          expectDamaged(tables, table);
+          final row = (tables[table] as List<dynamic>).first as Json;
+          for (final column in row.keys.toList()) {
+            expectDamaged(row, column);
+          }
+        }
+        expect(messageOf(value), _foreign);
+      });
     }
 
     test('nothing at the limits', () async {
@@ -592,6 +659,63 @@ void main() {
       final goals = StoredJourney(target).goals;
       await goals.add('New', .daily, const AppDate(2027, 1, 7));
       expect((await goals.watch().first).last.text, 'New');
+    });
+
+    Future<void> add(AppDatabase db) =>
+        StoredJourney(db).goals.add('New', .daily, const AppDate(2027, 1, 7));
+
+    Future<int> lastGoal(AppDatabase db) async =>
+        (await rawTables(db))['goals']!.last['id']! as int;
+
+    test('numbers new goals after the restored ones, whatever was there '
+        'before', () async {
+      for (var i = 0; i < 20; i++) {
+        await add(target);
+      }
+      expect(await repositoryOf(target).restore(backup), isA<Ok<void>>());
+      await add(target);
+      expect(await lastGoal(target), 3);
+    });
+
+    test('begins at one if the backup has no goals', () async {
+      final source = memoryDatabase();
+      final other = StoredJourney(source);
+      await other.journey.start(firstDay: 1, on: const AppDate(2027, 1, 1));
+      final backup = await checked(await exported(repositoryOf(source)));
+      expect(await repositoryOf(target).restore(backup), isA<Ok<void>>());
+      await add(target);
+      expect(await lastGoal(target), 1);
+    });
+
+    test('keeps the numbers going if it fails', () async {
+      for (var i = 0; i < 20; i++) {
+        await add(target);
+      }
+      final last = await lastGoal(target);
+      await failOn(target, 'BEFORE INSERT ON goal_ticks');
+      expect(await repositoryOf(target).restore(backup), isA<Err<void>>());
+      // The highest number is remembered even where its goal is gone.
+      await target.customStatement('DELETE FROM goals WHERE id = ?', [last]);
+      await add(target);
+      expect(await lastGoal(target), last + 1);
+    });
+
+    test('of the highest number allowed leaves room for goals, and for another '
+        'backup', () async {
+      const highest = 1000000002;
+      await db.customStatement('PRAGMA foreign_keys = OFF');
+      await db.customStatement('UPDATE goals SET id = $highest WHERE id = 2');
+      await db.customStatement(
+        'UPDATE goal_ticks SET goal_id = $highest WHERE goal_id = 2',
+      );
+      final backup = await checked(await exported());
+      final repository = repositoryOf(target);
+      expect(await repository.restore(backup), isA<Ok<void>>());
+      for (var i = 1; i <= 3; i++) {
+        await add(target);
+        expect(await lastGoal(target), highest + i);
+        await checked(await exported(repository));
+      }
     });
   });
 }

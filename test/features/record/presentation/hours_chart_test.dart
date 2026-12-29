@@ -1,4 +1,5 @@
 import 'package:diya/core/theme/diya_colors.dart';
+import 'package:diya/core/theme/space.dart';
 import 'package:diya/core/time/prahar.dart';
 import 'package:diya/features/record/presentation/widgets/hours_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,7 +24,7 @@ void main() {
     await pump(tester, {4: 6, 5: 12});
     final all = bars(tester);
     for (var i = 1; i < all.length; i++) {
-      expect(all[i].left - all[i - 1].right, moreOrLessEquals(5));
+      expect(all[i].left - all[i - 1].right, moreOrLessEquals(Space.xs));
       expect(all[i].width, moreOrLessEquals(all[0].width));
       expect(all[i].bottom, all[0].bottom);
     }

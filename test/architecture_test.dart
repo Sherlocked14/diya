@@ -17,7 +17,7 @@ void main() {
     const allowed = [
       ('goals/domain/a.dart', 'package:equatable/equatable.dart'),
       ('goals/domain/a.dart', 'dart:math'),
-      ('goals/domain/a.dart', 'dart:io'),
+      ('record/domain/a.dart', 'dart:io'),
       ('goals/domain/a.dart', 'package:diya/core/time/app_date.dart'),
       ('goals/domain/a.dart', 'package:diya/features/plan/domain/b.dart'),
       ('goals/data/a.dart', 'package:drift/drift.dart'),
@@ -30,6 +30,8 @@ void main() {
       ('goals/domain/a.dart', 'package:drift/drift.dart'),
       ('goals/domain/a.dart', 'package:dio/dio.dart'),
       ('goals/domain/a.dart', 'dart:ui'),
+      ('goals/domain/a.dart', 'dart:io'),
+      ('record/domain/a.dart', 'dart:ui'),
       ('goals/domain/a.dart', 'package:diya/core/database/app_database.dart'),
       ('goals/domain/a.dart', 'package:diya/core/time/moment_cubit.dart'),
       ('goals/domain/a.dart', 'package:diya/features/goals/data/b.dart'),
@@ -98,6 +100,8 @@ bool isForbidden({required String from, required String import}) {
 
   final path = _pathInApp(from: from, import: import);
   if (path == null) {
+    // A backup is a file, for its rules too.
+    if (source.feature == 'record' && import == 'dart:io') return false;
     return source.layer == 'domain' && !_plainDart.contains(import);
   }
 
@@ -120,7 +124,6 @@ const _plainDart = {
   'dart:async',
   'dart:collection',
   'dart:convert',
-  'dart:io',
   'dart:math',
   'package:clock/clock.dart',
   'package:equatable/equatable.dart',

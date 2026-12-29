@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:diya/app/injection.dart';
 import 'package:diya/core/database/app_database.dart';
+import 'package:diya/core/result/result.dart';
+import 'package:diya/core/time/app_date.dart';
 import 'package:diya/features/goals/domain/repositories/goals_repository.dart';
 import 'package:diya/features/journey/domain/repositories/journey_repository.dart';
 import 'package:diya/features/plan/domain/plan_day_codec.dart';
@@ -42,30 +44,46 @@ void main() {
     expect(await getIt<JourneyRepository>().watch().first, isNull);
   });
 
-  test('a downloaded plan is kept in the support folder, which Android never '
-      'empties by itself', () async {
-    final phone = Directory.systemTemp.createTempSync('diya_phone');
-    addTearDown(() => phone.deleteSync(recursive: true));
-    const channel = MethodChannel('plugins.flutter.io/path_provider');
-    final messenger =
-        TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
-          ..setMockMethodCallHandler(channel, (call) async {
-            // Each kind of folder has the name of the call that asks for it.
-            final folder = Directory('${phone.path}/${call.method}');
-            return (folder..createSync()).path;
-          });
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  group('on a phone', () {
+    late Directory phone;
 
-    await getIt.reset();
-    final network = FakeNetwork()..serve(planText(2));
-    await configureDependencies(createDio: network.createDio);
-    final plan = getIt<PlanRepository>();
-    await plan.load();
-    await plan.refresh();
-    expect(
-      phone.listSync(recursive: true).whereType<File>().map((f) => f.path),
-      ['${phone.path}/getApplicationSupportDirectory/plan.json'],
-    );
+    setUp(() async {
+      phone = Directory.systemTemp.createTempSync('diya_phone');
+      addTearDown(() => phone.deleteSync(recursive: true));
+      const channel = MethodChannel('plugins.flutter.io/path_provider');
+      final messenger =
+          TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
+            ..setMockMethodCallHandler(channel, (call) async {
+              // Each kind of folder has the name of the call that asks for it.
+              final folder = Directory('${phone.path}/${call.method}');
+              return (folder..createSync()).path;
+            });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      await getIt.reset();
+    });
+
+    test('a downloaded plan is kept in the support folder, which Android never '
+        'empties by itself', () async {
+      final network = FakeNetwork()..serve(planText(2));
+      await configureDependencies(createDio: network.createDio);
+      final plan = getIt<PlanRepository>();
+      await plan.load();
+      await plan.refresh();
+      expect(
+        phone.listSync(recursive: true).whereType<File>().map((f) => f.path),
+        ['${phone.path}/getApplicationSupportDirectory/plan.json'],
+      );
+    });
+
+    test('a backup is written to the temporary folder, which Android may '
+        'empty', () async {
+      await configureDependencies(openDatabase: NativeDatabase.memory);
+      const today = AppDate(2027, 1, 1);
+      await getIt<JourneyRepository>().start(firstDay: 1, on: today);
+      expect(await getIt<BackupRepository>().export(), isA<Ok<File>>());
+      final file = phone.listSync(recursive: true).whereType<File>().single;
+      expect(file.path, startsWith('${phone.path}/getTemporaryDirectory/'));
+    });
   });
 
   test('retiring waits for what is being saved, and for the database to '

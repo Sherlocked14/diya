@@ -78,39 +78,44 @@ BackupTables? soundTables(Object? json) {
 }
 
 bool _areRowsOf(_Table table, List<_Row> rows) {
+  final areSound = rows.every(
+    (row) =>
+        row.length == table.fields.length &&
+        table.fields.entries.every(
+          (field) => row.containsKey(field.key) && field.value(row[field.key]),
+        ),
+  );
+  if (!areSound) return false;
+  // Only now is every key a number or a text, which can always be written.
   final keys = {
     for (final row in rows) jsonEncode([for (final key in table.key) row[key]]),
   };
-  return keys.length == rows.length &&
-      rows.every(
-        (row) =>
-            row.length == table.fields.length &&
-            table.fields.entries.every(
-              (field) =>
-                  row.containsKey(field.key) && field.value(row[field.key]),
-            ),
-      );
+  return keys.length == rows.length;
 }
 
-/// Dates are not compared, because the phone's clock can be set back.
+/// Asks only for what stays true whatever the owner does, also when two things
+/// are saved at the same time. An earlier day can then be open while a later
+/// one is closed. Dates are not compared, because the phone's clock can be set
+/// back.
 bool _couldHaveHappened(BackupTables tables) {
   final journey = tables['journey']!;
   if (journey.length != 1) return false;
 
-  // Days are closed one after another, and opened again from the last one back.
+  // A day is first closed after all before it, and its row then stays.
   var day = journey.single['first_day']! as int;
-  var isAfterOpenDay = false;
   final logs = [...tables['day_logs']!]
     ..sort((a, b) => (a['day']! as int).compareTo(b['day']! as int));
   for (final log in logs) {
     final isClosed = log['closed_on'] != null;
-    if (log['day'] != day++ || (isClosed && isAfterOpenDay)) return false;
+    if (log['day'] != day++) return false;
     if ((log['closed_at'] != null) != isClosed) return false;
     if ((log['snapshot'] != null) != isClosed) return false;
-    isAfterOpenDay = !isClosed;
   }
 
-  final goals = {for (final goal in tables['goals']!) goal['id']};
+  final goals = {for (final goal in tables['goals']!) goal['id']! as int};
+  // Each goal added raises the highest number and this limit by one, so a
+  // backup made after that is good too.
+  if (goals.any((id) => id > _roomForGoals + goals.length)) return false;
   return tables['goal_ticks']!.every((tick) => goals.contains(tick['goal_id']));
 }
 
@@ -121,10 +126,11 @@ bool _isDay(Object? value) => value is int && value >= 1 && value <= 23;
 bool _isHours(Object? value) =>
     value is int && value >= 0 && value <= CloseDay.maxHours;
 
-/// The database numbers goals itself, counting on from the highest. A number
-/// near its limit would leave no room for new ones.
-bool _isGoalId(Object? value) =>
-    value is int && value >= 1 && value <= 1000000000;
+/// The database numbers goals itself, counting on from the highest. It has a
+/// limit far above this, which a file could otherwise be made to reach.
+const _roomForGoals = 1000000000;
+
+bool _isGoalId(Object? value) => value is int && value >= 1;
 
 bool _isText(Object? value) => value is String;
 

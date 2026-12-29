@@ -66,6 +66,16 @@ void main() {
     expect(ready().entries.single.title, 'New name');
   });
 
+  test('follows a plan that arrives later', () async {
+    plan.deliver();
+    journey.deliver(begun(logs: {4: closedLog(4, on: 1)}));
+    await pumpEventQueue();
+    expect(ready().entries.single.title, planDay(4).title);
+    plan.deliver(planWith(planDay(4, title: 'New name')));
+    await pumpEventQueue();
+    expect(ready().entries.single.title, 'New name');
+  });
+
   test('follows changes and the date', () async {
     plan.deliver();
     journey.deliver(begun());
