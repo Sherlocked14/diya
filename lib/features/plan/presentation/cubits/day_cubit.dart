@@ -59,7 +59,8 @@ class DayCubit extends Cubit<DayState> {
     return _wishes.flip(
       itemId,
       isOn: () => _progress?.readItems[number]?.contains(itemId) ?? false,
-      save: (isRead) => _journey.setRead(number, {itemId}, read: isRead),
+      save: (isRead) =>
+          _save(() => _journey.setRead(number, {itemId}, read: isRead)),
     );
   }
 
@@ -86,6 +87,15 @@ class DayCubit extends Cubit<DayState> {
     return false;
   }
 
+  /// Runs [save], after which an earlier failure to reopen is no longer told.
+  /// It would look as if this had failed. A save that was already under way
+  /// says nothing about it.
+  Future<void> _save(Future<void> Function() save) async {
+    final hadFailed = _hasReopenFailed;
+    await save();
+    if (hadFailed) _hasReopenFailed = false;
+  }
+
   void _listen() {
     _planChanges = _plans.watch().listen((plan) {
       _plan = plan;
@@ -100,7 +110,7 @@ class DayCubit extends Cubit<DayState> {
     _progress = progress;
     _note ??= TextSaver(
       saved: progress.notes[number] ?? '',
-      save: (text) => _journey.saveNote(number, text),
+      save: (text) => _save(() => _journey.saveNote(number, text)),
       onSettled: _show,
       onError: addError,
     );

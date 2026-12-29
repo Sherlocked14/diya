@@ -493,6 +493,73 @@ void main() {
     await pumpEventQueue();
     expect((plan.listeners, journey.listeners), (0, 0));
   });
+
+  group('a failed reopening', () {
+    final closed = begun(firstDay: 8, logs: {8: closedLog(8, on: 1)});
+
+    Future<DayCubit> failed() async {
+      journey
+        ..deliver(closed)
+        ..onSave = broken;
+      final cubit = await showing();
+      expect(await cubit.reopen(), isFalse);
+      expect(ready(cubit).hasFailed, isTrue);
+      return cubit;
+    }
+
+    test('is no longer told once a later note is saved', () async {
+      final cubit = await failed();
+      cubit.noteChanged('one');
+      await cubit.flush();
+      expect(ready(cubit).hasFailed, isTrue);
+      journey.onSave = () async {};
+      cubit.noteChanged('two');
+      await cubit.flush();
+      expect(ready(cubit).hasFailed, isFalse);
+    });
+
+    test('is no longer told once a later tick is saved', () async {
+      final cubit = await failed();
+      // Reopened after all, so it can be ticked.
+      journey
+        ..deliver(begun(firstDay: 8, logs: {8: reopenedLog(8)}))
+        ..onSave = () async {};
+      await pumpEventQueue();
+      expect(ready(cubit).hasFailed, isTrue);
+      cubit.toggleRead(item1);
+      await pumpEventQueue();
+      expect(ready(cubit).hasFailed, isFalse);
+    });
+
+    test('is no longer told while it is tried again', () async {
+      final cubit = await failed();
+      final saving = Completer<void>();
+      journey.onSave = () => saving.future;
+      final again = cubit.reopen();
+      await pumpEventQueue();
+      expect(ready(cubit).hasFailed, isFalse);
+      saving.complete();
+      expect(await again, isTrue);
+    });
+
+    test('is still told when a note sent before it is saved', () async {
+      journey.deliver(closed);
+      final cubit = await showing();
+      final reopening = Completer<void>();
+      final saving = Completer<void>();
+      journey.onSave = () => reopening.future;
+      final result = cubit.reopen();
+      await pumpEventQueue();
+      journey.onSave = () => saving.future;
+      cubit.noteChanged('typed meanwhile');
+      unawaited(cubit.flush());
+      reopening.completeError(Exception('disk full'));
+      expect(await result, isFalse);
+      saving.complete();
+      await pumpEventQueue();
+      expect(ready(cubit).hasFailed, isTrue);
+    });
+  });
 }
 
 class _Observer extends BlocObserver {

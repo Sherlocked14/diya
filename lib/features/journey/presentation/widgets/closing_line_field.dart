@@ -7,6 +7,7 @@ class ClosingLineField extends StatefulWidget {
   const new({
     required this.label,
     required this.initialText,
+    required this.isReadOnly,
     required this.onChanged,
     super.key,
   });
@@ -17,6 +18,8 @@ class ClosingLineField extends StatefulWidget {
   /// Fills the field once. Later values are ignored.
   final String initialText;
 
+  final bool isReadOnly;
+
   /// Told only of lines that can be saved.
   final ValueChanged<String> onChanged;
 
@@ -25,20 +28,12 @@ class ClosingLineField extends StatefulWidget {
 }
 
 class _ClosingLineFieldState extends State<ClosingLineField> {
-  late final _controller = TextEditingController(text: widget.initialText)
-    ..addListener(_onEdit);
+  late final _controller = TextEditingController(text: widget.initialText);
 
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
-  }
-
-  void _onEdit() {
-    final text = _controller.text;
-    // The field can pass its limit while the keyboard composes a word, and the
-    // day may be closed at that moment.
-    if (text.runes.length <= CloseDay.maxLine) widget.onChanged(text);
   }
 
   @override
@@ -49,5 +44,7 @@ class _ClosingLineFieldState extends State<ClosingLineField> {
     maxLength: CloseDay.maxLine,
     lines: 3,
     isOneLine: true,
+    isReadOnly: widget.isReadOnly,
+    onChanged: widget.onChanged,
   );
 }

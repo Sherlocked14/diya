@@ -256,6 +256,128 @@ void main() {
     });
   });
 
+  group('a word that crosses the limit in one step', () {
+    /// Shows [before], then [after] with its end still being composed.
+    Future<void> compose(
+      WidgetTester tester, {
+      required String before,
+      required String after,
+      int? cursor,
+    }) async {
+      await open(tester);
+      await tester.enterText(field, before);
+      final end = cursor ?? after.length;
+      tester.testTextInput.updateEditingValue(
+        TextEditingValue(
+          text: after,
+          selection: TextSelection.collapsed(offset: end),
+          composing: TextRange(
+            start: end - (after.length - before.length),
+            end: end,
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(typed(tester), after);
+    }
+
+    // The last letter is three code points, and only two would fit.
+    final hindi = 'कि' * 59;
+    for (final (name, before, after, kept) in [
+      ('English', 'a' * 114, '${'a' * 114}bcdefghijk', '${'a' * 114}bcdefg'),
+      ('Hindi', 'कि' * 57, 'कि' * 62, 'कि' * 60),
+      ('a combined letter', hindi, '$hindiकिं', hindi),
+    ]) {
+      testWidgets('is saved as the field settles it, $name', (tester) async {
+        await compose(tester, before: before, after: after);
+        await tap(tester, closeButton);
+        expect(journey.saves, [saved(line: kept)]);
+        expect(kept.runes.length, lessThanOrEqualTo(120));
+
+        // What leaving the field shows.
+        await compose(tester, before: before, after: after);
+        FocusManager.instance.primaryFocus!.unfocus();
+        await tester.pump();
+        expect(typed(tester), kept);
+        expect(drafts.of(8)!.line, kept);
+      });
+    }
+
+    testWidgets('in the middle keeps what follows it', (tester) async {
+      final start = 'a' * 50;
+      final end = 'z' * 64;
+      await compose(
+        tester,
+        before: '$start$end',
+        after: '${start}bcdefghijk$end',
+        cursor: 60,
+      );
+      await tap(tester, closeButton);
+      expect(journey.saves, [saved(line: '${start}bcdefg$end')]);
+    });
+  });
+
+  group('while it is being saved', () {
+    testWidgets('the line cannot be changed, and can again after a failure', (
+      tester,
+    ) async {
+      final saving = Completer<void>();
+      journey.onSave = () => saving.future;
+      await open(tester);
+      await tester.enterText(field, 'kept');
+      expect(tester.testTextInput.hasAnyClients, isTrue);
+      expect(tester.getSemantics(field), isSemantics(isReadOnly: false));
+      await tap(tester, closeButton);
+      expect(tester.testTextInput.hasAnyClients, isFalse);
+      expect(
+        tester.getSemantics(field),
+        isSemantics(isTextField: true, isReadOnly: true),
+      );
+      expect(typed(tester), 'kept');
+
+      saving.completeError(Exception('disk full'));
+      await tester.pumpAndSettle();
+      expect(find.text(_failure), findsOneWidget);
+      expect(typed(tester), 'kept');
+      expect(tester.getSemantics(field), isSemantics(isReadOnly: false));
+      // Without another tap on the field.
+      expect(tester.testTextInput.hasAnyClients, isTrue);
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: 'kept, and more',
+          selection: TextSelection.collapsed(offset: 14),
+        ),
+      );
+      await tester.pump();
+      await tap(tester, closeButton);
+      expect(journey.saves.last, saved(line: 'kept, and more'));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the page stays on its own day at 4 am', (tester) async {
+      final saving = Completer<void>();
+      journey.onSave = () => saving.future;
+      now = DateTime(2027, 1, 2, 3, 59);
+      await open(tester);
+      await tap(tester, closeButton);
+      expect(journey.saves, hasLength(1));
+
+      now = DateTime(2027, 1, 2, 4);
+      await atNow(() async {
+        journey.deliver(day8Closed);
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+          expect(find.text('Close Spectrum'), findsNothing);
+        }
+      });
+      expect(find.byType(CloseDayPage), findsNothing);
+      expect(find.text('home'), findsOneWidget);
+      saving.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('home'), findsOneWidget);
+    });
+  });
+
   group('what was chosen', () {
     Future<void> choose(WidgetTester tester) async {
       await tap(tester, labelled('More hours'), times: 3);
@@ -480,6 +602,7 @@ void main() {
       journey.deliverToNext(begun(firstDay: 8));
       await tap(tester, find.text('Try again'));
       expect(find.text('Close SyncKit'), findsOneWidget);
+      expect((journey.listeners, plan.listeners), (1, 1));
     });
 
     testWidgets('keeps what is shown once something is', (tester) async {

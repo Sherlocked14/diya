@@ -110,6 +110,7 @@ class _Closing extends StatelessWidget {
                                 ClosingLineField(
                                   label: _lineTitle,
                                   initialText: line,
+                                  isReadOnly: isSaving,
                                   onChanged: cubit.lineChanged,
                                 ),
                                 const SizedBox(height: Space.l),

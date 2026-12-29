@@ -260,6 +260,23 @@ void main() {
   );
 
   testWidgets(
+    'reopening leads to Today from any tab',
+    (tester) => atNow(DateTime(2027, 1, 8, 20), () async {
+      await beginOn(tester, 8);
+      await close(tester);
+      await tap(tester, find.text('Plan'));
+      final router = GoRouter.of(tester.element(find.byType(Scaffold).last));
+      expect(router.state.uri.path, '/plan');
+      router.push<void>(const DayRoute(8).location).ignore();
+      await settle(tester);
+      await tap(tester, find.text('Reopen this day'));
+      expect(router.state.uri.path, '/today');
+      expect(find.byType(DayPage), findsNothing);
+      expect(find.text('Day 8 of 23'), findsOneWidget);
+    }),
+  );
+
+  testWidgets(
     'a refused save keeps the page and says so',
     (tester) => atNow(DateTime(2027, 1, 8, 20), () async {
       await beginOn(tester, 8);
