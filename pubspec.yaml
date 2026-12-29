@@ -1,7 +1,7 @@
 name: diya
 description: "Carries one person through a 23-day plan, one lamp at a time."
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0+2
 
 environment:
   sdk: ^3.14.0
