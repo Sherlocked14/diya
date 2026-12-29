@@ -91,12 +91,9 @@ void main() {
     expect(find.byType(CloseDayPage), findsNothing);
   }
 
-  /// Plan will lead here, once it is built.
   Future<void> openPage(WidgetTester tester, int day) async {
-    GoRouter.of(tester.element(find.byType(TodayPage)))
-        .push<void>(DayRoute(day).location)
-        .ignore();
-    await settle(tester);
+    await tap(tester, find.text('Plan'));
+    await tap(tester, find.text(planDay(day).title));
   }
 
   Future<void> reopen(WidgetTester tester, int day) async {

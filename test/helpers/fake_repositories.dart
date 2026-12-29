@@ -9,13 +9,21 @@ import 'package:diya/features/plan/domain/repositories/plan_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'plan_days.dart';
+import 'plan_json.dart';
 
 /// A plan whose loading the test controls. By default it loads at once.
 class FakePlanRepository extends Fake implements PlanRepository {
   static final Plan bundled = Plan(
     formatVersion: 1,
     revision: 1,
-    phases: const [],
+    phases: [
+      for (final phase in objects(planJson(), 'phases'))
+        Phase(
+          title: phase['title'] as String,
+          from: phase['from'] as int,
+          to: phase['to'] as int,
+        ),
+    ],
     days: [for (var day = 1; day <= 23; day++) planDay(day)],
   );
 
@@ -156,15 +164,20 @@ JourneyProgress begun({
   notes: notes,
 );
 
-/// The record of day [day], closed on [on] in January. Without a [copy], the
-/// saved one could not be read.
-DayLog closedLog(int day, {required int on, PlanDay? copy}) => DayLog(
+/// The record of day [day], closed on [on] in January with the targets in
+/// [unlit] left. Without a [copy], the saved one could not be read.
+DayLog closedLog(
+  int day, {
+  required int on,
+  PlanDay? copy,
+  Set<String> unlit = const {},
+}) => DayLog(
   day: day,
   hours: 8,
   line: '',
   closedOn: AppDate(2027, 1, on),
   snapshot: copy,
-  unlit: const {},
+  unlit: unlit,
 );
 
 /// The record of day [day] after it was closed and then opened again.
@@ -181,7 +194,7 @@ DayLog reopenedLog(int day, {int hours = 8, String line = ''}) => DayLog(
 Plan planWith(PlanDay day) => Plan(
   formatVersion: 1,
   revision: 2,
-  phases: const [],
+  phases: FakePlanRepository.bundled.phases,
   days: [
     for (final old in FakePlanRepository.bundled.days)
       if (old.number == day.number) day else old,

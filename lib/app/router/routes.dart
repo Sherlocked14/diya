@@ -11,7 +11,9 @@ import 'package:diya/features/journey/presentation/pages/close_day_page.dart';
 import 'package:diya/features/journey/presentation/pages/start_page.dart';
 import 'package:diya/features/journey/presentation/pages/today_page.dart';
 import 'package:diya/features/plan/presentation/cubits/day_cubit.dart';
+import 'package:diya/features/plan/presentation/cubits/plan_cubit.dart';
 import 'package:diya/features/plan/presentation/pages/day_page.dart';
+import 'package:diya/features/plan/presentation/pages/plan_page.dart';
 import 'package:diya/features/plan/presentation/pages/verse_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -83,8 +85,12 @@ class PlanRoute extends GoRouteData with $PlanRoute {
   const new();
 
   @override
-  Widget build(BuildContext context, GoRouterState state) =>
-      const _Unbuilt('Plan');
+  Widget build(BuildContext context, GoRouterState state) => BlocProvider(
+    create: (context) => PlanCubit(getIt(), getIt(), context.read()),
+    child: PlanPage(
+      onOpenDay: (day) => _openOverTabs(context, DayRoute(day).location),
+    ),
+  );
 }
 
 class GoalsRoute extends GoRouteData with $GoalsRoute {
