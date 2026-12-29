@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:diya/app/injection.dart';
 import 'package:diya/app/router/app_router.dart';
+import 'package:diya/app/startup/plan_refresher.dart';
 import 'package:diya/app/startup/startup_cubit.dart';
 import 'package:diya/app/startup/startup_failed_page.dart';
 import 'package:diya/app/startup/startup_state.dart';
@@ -25,6 +26,7 @@ class DiyaApp extends StatefulWidget {
 class _DiyaAppState extends State<DiyaApp> {
   late StartupCubit _startup;
   GoRouter? _router;
+  PlanRefresher? _planRefresher;
   bool _isHoldingFirstFrame = true;
 
   @override
@@ -39,6 +41,7 @@ class _DiyaAppState extends State<DiyaApp> {
 
   @override
   void dispose() {
+    _planRefresher?.dispose();
     _router?.dispose();
     unawaited(_startup.close());
     _releaseFirstFrame();
@@ -65,8 +68,19 @@ class _DiyaAppState extends State<DiyaApp> {
     });
     // By the next frame the page has been built once. Today still has to read
     // its progress, which leaves the wall empty for a moment.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _releaseFirstFrame());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _releaseFirstFrame();
+      if (state is StartupReady) _refreshPlanOnceDrawn();
+    });
   }
+
+  /// The frame that has just ended may have been held back, so the next one is
+  /// the first that the owner is sure to see.
+  void _refreshPlanOnceDrawn() => WidgetsBinding.instance
+    ..addPostFrameCallback((_) {
+      if (mounted) _planRefresher = PlanRefresher(getIt());
+    })
+    ..ensureVisualUpdate();
 
   void _releaseFirstFrame() {
     if (!_isHoldingFirstFrame) return;

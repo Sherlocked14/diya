@@ -6,6 +6,7 @@ import 'package:diya/features/journey/presentation/pages/start_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/configure_offline.dart';
 import '../helpers/database.dart';
 
 void main() {
@@ -28,7 +29,7 @@ void main() {
 
     Future<void> launch() async {
       await getIt.reset();
-      await configureDependencies();
+      await configureOffline();
       await getIt.unregister<AppDatabase>();
       getIt.registerSingleton(storage);
       await tester.pumpWidget(const DiyaApp());

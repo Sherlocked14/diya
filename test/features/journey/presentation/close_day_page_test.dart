@@ -691,6 +691,22 @@ void main() {
     });
   }
 
+  testWidgets('a new plan leaves both above the keyboard', (tester) async {
+    const size = Size(360, 640);
+    setScreen(tester, size);
+    await open(tester);
+    await tap(tester, field);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    await tester.pumpAndSettle();
+    final before = tester.getRect(closeButton);
+    expect(before.bottom, lessThanOrEqualTo(size.height - 280));
+    const title = 'A much longer name than this day had before';
+    plan.deliver(planWith(planDay(8, title: title)));
+    await tester.pumpAndSettle();
+    expect(find.text('Close $title'), findsOneWidget);
+    expect(tester.getRect(closeButton), before);
+  });
+
   testWidgets('both can be reached in landscape with the keyboard up', (
     tester,
   ) async {

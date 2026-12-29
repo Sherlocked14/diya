@@ -6,10 +6,11 @@ import 'package:diya/features/plan/domain/plan_day_codec.dart';
 import 'package:diya/features/plan/domain/repositories/plan_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/configure_offline.dart';
 import '../helpers/database.dart';
 
 void main() {
-  setUp(configureDependencies);
+  setUp(configureOffline);
   tearDown(getIt.reset);
 
   test('starting the app does not open the database', () {

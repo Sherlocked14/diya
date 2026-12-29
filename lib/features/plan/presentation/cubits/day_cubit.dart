@@ -148,7 +148,8 @@ class DayCubit extends Cubit<DayState> {
       isReopening: _isReopening,
       hasFailed:
           _hasReopenFailed ||
-          _wishes.failed != null ||
+          // Nothing is said about an item that a new plan has taken away.
+          day.reading.any((item) => item.id == _wishes.failed) ||
           (_note?.hasFailed ?? false),
     );
   }

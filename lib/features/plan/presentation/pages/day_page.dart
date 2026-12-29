@@ -145,7 +145,7 @@ class _Day extends StatelessWidget {
                         PageSection(key: const ValueKey('notes'), 'Notes', [
                           NotesField(
                             initialText: note,
-                            hasFailed: hasFailed,
+                            around: (day, hasFailed),
                             onChanged: cubit.noteChanged,
                             onHide: () => unawaited(cubit.flush()),
                           ),

@@ -1,15 +1,24 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:diya/features/plan/data/datasources/plan_asset_source.dart';
+import 'package:diya/features/plan/data/datasources/plan_file_cache.dart';
+import 'package:diya/features/plan/data/datasources/plan_remote_source.dart';
 import 'package:diya/features/plan/data/repositories/plan_repository_impl.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../helpers/fake_network.dart';
 import '../../../helpers/plan_json.dart';
 
 void main() {
+  PlanRepositoryImpl repositoryOf(_FileBundle file) => PlanRepositoryImpl(
+    PlanAssetSource(file),
+    PlanFileCache(() => throw const FileSystemException('no folder')),
+    PlanRemoteSource(FakeNetwork().createDio),
+  );
   PlanRepositoryImpl repositoryWith(String file) =>
-      PlanRepositoryImpl(PlanAssetSource(_FileBundle(file)));
+      repositoryOf(_FileBundle(file));
 
   test('listeners from before and after load() both get the plan', () async {
     final repository = repositoryWith(jsonEncode(planJson()));
@@ -24,7 +33,7 @@ void main() {
 
   test('a listener gets the current plan, then later ones', () async {
     final file = _FileBundle(jsonEncode(planJson()));
-    final repository = PlanRepositoryImpl(PlanAssetSource(file));
+    final repository = repositoryOf(file);
     await repository.load();
     final revisions = <int>[];
     final subscription = repository.watch().listen(
@@ -38,16 +47,6 @@ void main() {
     await pumpEventQueue();
 
     expect(revisions, [1, 2]);
-  });
-
-  test('refresh changes nothing yet', () async {
-    final repository = repositoryWith(jsonEncode(planJson()));
-    await repository.load();
-    final before = await repository.watch().first;
-
-    await repository.refresh();
-
-    expect(await repository.watch().first, before);
   });
 
   for (final (name, file) in [

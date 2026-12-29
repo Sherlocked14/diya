@@ -15,6 +15,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/configure_offline.dart';
 import '../helpers/screen.dart';
 
 /// These use the real repositories, wiring and a database file.
@@ -41,7 +42,7 @@ void main() {
 
   Future<void> launch(WidgetTester tester) async {
     await getIt.reset();
-    await configureDependencies(openDatabase: () => NativeDatabase(file));
+    await configureOffline(openDatabase: () => NativeDatabase(file));
     await tester.pumpWidget(const DiyaApp());
     await settle(tester);
   }
@@ -54,7 +55,7 @@ void main() {
 
   Future<void> beginOnDay8(WidgetTester tester) async {
     await tester.runAsync(() async {
-      await configureDependencies(openDatabase: () => NativeDatabase(file));
+      await configureOffline(openDatabase: () => NativeDatabase(file));
       await getIt<JourneyRepository>().start(firstDay: 8, on: AppDate.of(now));
       await getIt<AppDatabase>().close();
     });

@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/configure_offline.dart';
 import '../helpers/plan_days.dart';
 
 final Finder _failure = find.text('Diya could not open your progress');
@@ -80,7 +81,7 @@ void main() {
   testWidgets('a database that will not open at first opens on a retry', (
     tester,
   ) async {
-    await configureDependencies(openDatabase: failingOnce(refuse));
+    await configureOffline(openDatabase: failingOnce(refuse));
     await open(tester);
     expect(_failure, findsOneWidget);
     await tryAgain(tester);
@@ -91,7 +92,7 @@ void main() {
   testWidgets('so does one whose first set-up fails, and the old is closed', (
     tester,
   ) async {
-    await configureDependencies(
+    await configureOffline(
       openDatabase: failingOnce(() {
         final closing = _Closing();
         connections.add(closing);
@@ -108,7 +109,7 @@ void main() {
   testWidgets('saved progress is all there after a retry', (tester) async {
     late final JourneyProgress saved;
     await tester.runAsync(() async {
-      await configureDependencies(openDatabase: openFile);
+      await configureOffline(openDatabase: openFile);
       final journey = getIt<JourneyRepository>();
       const today = AppDate(2027, 1, 5);
       await journey.start(firstDay: 4, on: const AppDate(2027, 1, 4));
@@ -120,7 +121,7 @@ void main() {
       await getIt.reset();
     });
 
-    await configureDependencies(openDatabase: failingOnce(refuse));
+    await configureOffline(openDatabase: failingOnce(refuse));
     await open(tester);
     await tryAgain(tester);
     expect(find.text('Record'), findsOneWidget);
@@ -133,10 +134,7 @@ void main() {
   testWidgets('a plan file that will not load at first loads on a retry', (
     tester,
   ) async {
-    await configureDependencies(
-      openDatabase: openFile,
-      assets: _FailsOnceBundle(),
-    );
+    await configureOffline(openDatabase: openFile, assets: _FailsOnceBundle());
     await open(tester);
     expect(_failure, findsOneWidget);
     await tryAgain(tester);
@@ -146,7 +144,7 @@ void main() {
   testWidgets('an opening that hangs does not block a retry, and is closed if '
       'it ever finishes', (tester) async {
     final stuck = Completer<QueryExecutor>();
-    await configureDependencies(openDatabase: failingOnce(() => stuck.future));
+    await configureOffline(openDatabase: failingOnce(() => stuck.future));
     await open(tester);
     await tester.pump(const Duration(seconds: 10));
     await tester.pump();
@@ -163,7 +161,7 @@ void main() {
   });
 
   testWidgets('a close that throws does not block a retry', (tester) async {
-    await configureDependencies(
+    await configureOffline(
       openDatabase: failingOnce(
         () => readOnly().interceptWith(_Closing(failClose: true)),
       ),
@@ -179,7 +177,7 @@ void main() {
   ) async {
     var tries = 0;
     final second = Completer<QueryExecutor>();
-    await configureDependencies(
+    await configureOffline(
       openDatabase: () =>
           LazyDatabase(() => ++tries == 1 ? refuse() : second.future),
     );
