@@ -13,6 +13,11 @@ void main() {
     expect(validatePlan(plan), Ok<Plan>(plan));
   });
 
+  test('accepts revisions up to 9999', () {
+    final last = PlanModel.fromJson(planJson()..['revision'] = 9999).toEntity();
+    expect(validatePlan(last), Ok<Plan>(last));
+  });
+
   /// Each entry breaks the real plan in one way and names what the
   /// message must mention.
   final broken = <String, (void Function(Map<String, dynamic>), String)>{
@@ -47,6 +52,11 @@ void main() {
     'a blank phase title': (
       (p) => objects(p, 'phases').first['title'] = '',
       'blank title',
+    ),
+    'revision 10000': ((p) => p['revision'] = 10000, 'revision 10000'),
+    'the largest revision': (
+      (p) => p['revision'] = 0x7FFFFFFFFFFFFFFF,
+      'revision 9223372036854775807',
     ),
     'formatVersion 2': ((p) => p['formatVersion'] = 2, 'format version 2'),
     'a day with no targets': (

@@ -691,6 +691,53 @@ void main() {
     });
   }
 
+  testWidgets('a new plan leaves both above the keyboard', (tester) async {
+    const size = Size(360, 640);
+    setScreen(tester, size);
+    await open(tester);
+    await tap(tester, field);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    await tester.pumpAndSettle();
+    final before = tester.getRect(closeButton);
+    expect(before.bottom, lessThanOrEqualTo(size.height - 280));
+    const title = 'A much longer name than this day had before';
+    plan.deliver(planWith(planDay(8, title: title)));
+    await tester.pumpAndSettle();
+    expect(find.text('Close $title'), findsOneWidget);
+    expect(tester.getRect(closeButton), before);
+  });
+
+  testWidgets('so do lamps that go out, and a failure to save', (tester) async {
+    const size = Size(360, 640);
+    setScreen(tester, size);
+    await open(
+      tester,
+      begun(
+        firstDay: 8,
+        lit: {
+          8: {for (final target in day8.targets) target.id},
+        },
+        read: {8: items},
+      ),
+    );
+    expect(find.text(_allLit), findsOneWidget);
+    await tap(tester, field);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    await tester.pumpAndSettle();
+    final before = tester.getRect(closeButton);
+    await deliver(tester, begun(firstDay: 8));
+    expect(find.text(_allLit), findsNothing);
+    expect(tester.getRect(closeButton), before);
+
+    journey.onSave = () async => throw Exception('disk full');
+    await tap(tester, closeButton);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(closeButton).bottom,
+      lessThanOrEqualTo(tester.getRect(find.text(_failure)).top),
+    );
+  });
+
   testWidgets('both can be reached in landscape with the keyboard up', (
     tester,
   ) async {

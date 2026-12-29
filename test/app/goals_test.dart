@@ -13,6 +13,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../helpers/configure_offline.dart';
 import '../helpers/database.dart';
 import '../helpers/lifecycle.dart';
 
@@ -47,7 +48,7 @@ void main() {
 
   Future<void> launch(WidgetTester tester) async {
     await getIt.reset();
-    await configureDependencies(openDatabase: () => NativeDatabase(file));
+    await configureOffline(openDatabase: () => NativeDatabase(file));
     await tester.pumpWidget(const DiyaApp());
     await settle(tester);
     await tap(tester, find.text('Goals'));
@@ -61,7 +62,7 @@ void main() {
 
   Future<void> begin(WidgetTester tester) async {
     await tester.runAsync(() async {
-      await configureDependencies(openDatabase: () => NativeDatabase(file));
+      await configureOffline(openDatabase: () => NativeDatabase(file));
       await getIt<JourneyRepository>().start(firstDay: 4, on: AppDate.of(now));
       await getIt<AppDatabase>().close();
     });

@@ -19,6 +19,8 @@ void main() {
         await for (final entry in LicenseRegistry.licenses) ...entry.packages,
       },
     );
+    // Nor can a test's own clock leave the wait for a downloaded plan running.
+    await tester.pump(const Duration(seconds: 2));
     expect(licensed, containsAll(['Rozha One', 'Mukta', 'Noto Nastaliq Urdu']));
   });
 }

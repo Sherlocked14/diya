@@ -4,6 +4,10 @@ import 'package:diya/features/plan/domain/entities/plan.dart';
 const _formatVersion = 1;
 const _totalDays = 23;
 
+/// Far more than will ever be needed. A slip such as a huge number would
+/// otherwise keep out every later plan.
+const _maxRevision = 9999;
+
 /// Checks that the app can carry someone through [plan] from start to end.
 Result<Plan> validatePlan(Plan plan) {
   final problem = _problemIn(plan);
@@ -14,6 +18,9 @@ String? _problemIn(Plan plan) {
   if (plan.formatVersion != _formatVersion) {
     return 'The plan has format version ${plan.formatVersion}, '
         'and only $_formatVersion can be read.';
+  }
+  if (plan.revision > _maxRevision) {
+    return 'The plan has revision ${plan.revision}, above $_maxRevision.';
   }
   if (plan.days.length != _totalDays) {
     return 'The plan has ${plan.days.length} days instead of $_totalDays.';

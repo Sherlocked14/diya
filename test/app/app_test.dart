@@ -281,6 +281,85 @@ void main() {
     expect(_tabs, findsOneWidget);
   });
 
+  group('looking for a newer plan', () {
+    testWidgets('begins once the first screen is drawn', (tester) async {
+      var framesDrawn = 0;
+      void count(Duration _) {
+        if (isShown(tester)) framesDrawn++;
+        tester.binding.addPostFrameCallback(count);
+      }
+
+      tester.binding.addPostFrameCallback(count);
+      final begins = <(int, int)>[];
+      plan.onRefresh = () => begins.add((framesDrawn, _tabs.evaluate().length));
+      journey.deliver(begun());
+      await open(tester);
+      await tester.pumpAndSettle();
+      expect(begins, [(1, 1)]);
+    });
+
+    testWidgets('holds nothing up while it takes its time', (tester) async {
+      plan.onRefresh = () => Completer<void>().future;
+      journey.deliver(begun());
+      await open(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Goals'));
+      await tester.pumpAndSettle();
+      expect(plan.refreshes, 1);
+    });
+
+    testWidgets('never happens on the failure page', (tester) async {
+      var now = DateTime(2027, 1, 4, 8);
+      await withClock(Clock(() => now), () async {
+        journey.fail();
+        await open(tester);
+        await tester.pumpAndSettle();
+        now = now.add(const Duration(hours: 2));
+        leaveAndComeBack(tester);
+        await tester.pumpAndSettle();
+        expect(_failure, findsOneWidget);
+        expect(plan.refreshes, 0);
+
+        journey.deliver(begun());
+        await tester.tap(find.text('Try again'));
+        await tester.pumpAndSettle();
+        expect(_tabs, findsOneWidget);
+        expect(plan.refreshes, 1);
+      });
+    });
+
+    testWidgets('happens again an hour later, until the app closes', (
+      tester,
+    ) async {
+      var now = DateTime(2027, 1, 4, 8);
+      await withClock(Clock(() => now), () async {
+        journey.deliver(begun());
+        await open(tester);
+        await tester.pumpAndSettle();
+        now = now.add(const Duration(hours: 1));
+        leaveAndComeBack(tester);
+        expect(plan.refreshes, 2);
+
+        await tester.pumpWidget(const SizedBox());
+        now = now.add(const Duration(hours: 1));
+        leaveAndComeBack(tester);
+        expect(plan.refreshes, 2);
+      });
+    });
+
+    testWidgets('does not begin in an app that closed first', (tester) async {
+      journey.deliver(begun());
+      await tester.pumpWidget(const DiyaApp());
+      while (!isShown(tester)) {
+        await tester.pump();
+      }
+      final before = plan.refreshes;
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      expect(plan.refreshes, before);
+    });
+  });
+
   group('the hour', () {
     /// The wall as it is painted, not only as the theme has it.
     Color wall(WidgetTester tester) => tester

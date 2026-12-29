@@ -46,7 +46,13 @@ class OpenDayView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SkyWindow(prahar: prahar, title: day.title, lamps: lit),
+                  SkyWindow(
+                    // Lamps that a new plan has moved were not lit just now.
+                    key: ValueKey(day),
+                    prahar: prahar,
+                    title: day.title,
+                    lamps: lit,
+                  ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
                       Space.xl,

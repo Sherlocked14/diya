@@ -1,8 +1,9 @@
 import 'dart:convert';
 
+import 'package:diya/core/result/result.dart';
 import 'package:diya/features/plan/data/datasources/plan_asset_source.dart';
 import 'package:diya/features/plan/data/models/plan_model.dart';
-import 'package:diya/features/plan/data/repositories/plan_repository_impl.dart';
+import 'package:diya/features/plan/data/plan_parser.dart';
 import 'package:diya/features/plan/domain/entities/plan.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,9 +16,11 @@ void main() {
   late Plan plan;
 
   setUpAll(() async {
-    final repository = PlanRepositoryImpl(PlanAssetSource(rootBundle));
-    await repository.load();
-    plan = await repository.watch().first;
+    final bundled = PlanAssetSource(rootBundle);
+    plan = switch (parsePlan(await bundled.read())) {
+      Ok(:final value) => value,
+      Err(:final message) => throw StateError(message),
+    };
   });
 
   test('the bundled plan is complete', () {

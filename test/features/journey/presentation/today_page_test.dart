@@ -660,6 +660,99 @@ void main() {
     );
   });
 
+  group('a new plan for the open day', () {
+    /// Day 8 with only these of its targets, in this order.
+    void deliverTargets(List<PlanTarget> targets) => plan.deliver(
+      planWith(
+        planDay(
+          8,
+          changes: {
+            'targets': [
+              for (final PlanTarget(:id, :text, :followsReading) in targets)
+                {'id': id, 'text': text, 'followsReading': followsReading},
+            ],
+          },
+        ),
+      ),
+    );
+
+    testWidgets('moves its lamps without lighting them again', (tester) async {
+      final last = day8.targets.last;
+      await open(
+        tester,
+        begun(
+          firstDay: 8,
+          lit: {
+            8: {last.id},
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      deliverTargets(day8.targets.reversed.toList());
+      await tester.pump();
+      await tester.pump();
+      expect(tester.widget<SkyWindow>(find.byType(SkyWindow)).lamps, [
+        true,
+        ...List.filled(day8.targets.length - 1, false),
+      ]);
+      expect(isMoving(tester), isFalse);
+    });
+
+    testWidgets('that takes a lamp away while flames grow leaves nothing '
+        'running', (tester) async {
+      final [_, practise, build, _, push] = day8.targets;
+      JourneyProgress lit(Set<String> ids) => begun(firstDay: 8, lit: {8: ids});
+      await open(tester, lit({push.id}));
+      journey.deliver(lit({push.id, practise.id}));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(isMoving(tester), isTrue);
+      deliverTargets([practise, build, push]);
+      await tester.pump();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(tester.widget<SkyWindow>(find.byType(SkyWindow)).lamps, [
+        true,
+        false,
+        true,
+      ]);
+      expect(isMoving(tester), isFalse);
+    });
+
+    testWidgets('takes away the message about a target that has gone', (
+      tester,
+    ) async {
+      final [kept, gone, ...] = day8.targets.reversed.toList();
+      journey.onSave = () async => throw Exception('disk full');
+      await open(tester, begun(firstDay: 8));
+      await tap(tester, find.text(gone.text));
+      expect(find.text(_failure), findsOneWidget);
+      deliverTargets([kept]);
+      await tester.pumpAndSettle();
+      expect(find.text(gone.text), findsNothing);
+      expect(find.text(_failure), findsNothing);
+    });
+  });
+
+  testWidgets('the lamps of the next day are not newly lit', (tester) async {
+    await open(tester, begun(firstDay: 8));
+    journey.deliver(
+      begun(
+        firstDay: 8,
+        logs: {8: closedLog(8, on: 1, copy: day8)},
+        begunEarly: {9},
+        lit: {
+          9: {planDay(9).targets.last.id},
+        },
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Spectrum'), findsOneWidget);
+    expect(tester.widget<SkyWindow>(find.byType(SkyWindow)).lamps.last, isTrue);
+    expect(isMoving(tester), isFalse);
+  });
+
   testWidgets('leaving Today lets go of the journey', (tester) async {
     await open(tester, begun(firstDay: 8));
     final saving = Completer<void>();

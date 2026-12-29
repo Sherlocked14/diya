@@ -19,7 +19,8 @@ class SkyWindow extends StatefulWidget {
   final Prahar prahar;
   final String title;
 
-  /// Whether each lamp is lit.
+  /// Whether each lamp is lit. A change here lights or puts out a lamp, so a
+  /// window for other lamps needs another key.
   final List<bool> lamps;
 
   @override
@@ -30,7 +31,7 @@ class _SkyWindowState extends State<SkyWindow> with TickerProviderStateMixin {
   static const _catching = Cubic(0.2, 1.5, 0.4, 1);
 
   late final AnimationController _fade;
-  late List<AnimationController> _flames;
+  late final List<AnimationController> _flames;
   late Sky _from;
   late Sky _to;
   bool _isStill = false;
@@ -40,7 +41,10 @@ class _SkyWindowState extends State<SkyWindow> with TickerProviderStateMixin {
     super.initState();
     _from = _to = Sky.of(widget.prahar);
     _fade = _finished(const Duration(milliseconds: 900));
-    _flames = _fullFlames();
+    _flames = [
+      for (final _ in widget.lamps)
+        _finished(const Duration(milliseconds: 700)),
+    ];
   }
 
   @override
@@ -58,12 +62,6 @@ class _SkyWindowState extends State<SkyWindow> with TickerProviderStateMixin {
       _to = Sky.of(widget.prahar);
       _start(_fade);
     }
-    // Lamps of another day, or a plan that changed, were not lit just now.
-    if (widget.title != old.title || widget.lamps.length != old.lamps.length) {
-      _disposeFlames();
-      _flames = _fullFlames();
-      return;
-    }
     for (final (i, isLit) in widget.lamps.indexed) {
       if (isLit == old.lamps[i]) continue;
       isLit ? _start(_flames[i]) : _finish(_flames[i]);
@@ -73,22 +71,14 @@ class _SkyWindowState extends State<SkyWindow> with TickerProviderStateMixin {
   @override
   void dispose() {
     _fade.dispose();
-    _disposeFlames();
+    for (final flame in _flames) {
+      flame.dispose();
+    }
     super.dispose();
   }
 
   AnimationController _finished(Duration duration) =>
       AnimationController(vsync: this, duration: duration, value: 1);
-
-  List<AnimationController> _fullFlames() => [
-    for (final _ in widget.lamps) _finished(const Duration(milliseconds: 700)),
-  ];
-
-  void _disposeFlames() {
-    for (final flame in _flames) {
-      flame.dispose();
-    }
-  }
 
   void _start(AnimationController controller) {
     if (_isStill) return _finish(controller);

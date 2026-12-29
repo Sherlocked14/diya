@@ -63,6 +63,17 @@ class FakePlanRepository extends Fake implements PlanRepository {
     loads++;
     return onLoad(this);
   }
+
+  int refreshes = 0;
+
+  /// What [refresh] does after it is counted.
+  FutureOr<void> Function() onRefresh = () {};
+
+  @override
+  Future<void> refresh() async {
+    refreshes++;
+    await onRefresh();
+  }
 }
 
 /// A journey whose stream the test controls. It says nothing until told to,

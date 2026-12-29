@@ -9,3 +9,10 @@ Map<String, dynamic> planJson() =>
 /// The objects listed under [key], still attached to [json].
 List<Map<String, dynamic>> objects(Map<String, dynamic> json, String key) =>
     (json[key] as List<dynamic>).cast<Map<String, dynamic>>();
+
+/// The text of a plan file with this [revision], and with any other [change].
+String planText(int revision, [void Function(Map<String, dynamic>)? change]) {
+  final json = planJson()..['revision'] = revision;
+  change?.call(json);
+  return jsonEncode(json);
+}

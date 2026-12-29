@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 class NotesField extends StatefulWidget {
   const new({
     required this.initialText,
-    required this.hasFailed,
+    required this.around,
     required this.onChanged,
     required this.onHide,
     super.key,
@@ -16,8 +16,8 @@ class NotesField extends StatefulWidget {
   /// disturbs what is being typed.
   final String initialText;
 
-  /// Whether the page shows that a save failed, which takes room from it.
-  final bool hasFailed;
+  /// What else on the page takes room from the field or pushes it down.
+  final Object around;
 
   final ValueChanged<String> onChanged;
 
@@ -68,7 +68,7 @@ class _NotesFieldState extends State<NotesField> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => AboveKeyboard(
-    around: widget.hasFailed,
+    around: widget.around,
     child: DiyaField(
       label: 'Notes',
       hint: 'Anything worth keeping',

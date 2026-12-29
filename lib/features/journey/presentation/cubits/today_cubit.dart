@@ -146,7 +146,10 @@ class TodayCubit extends Cubit<TodayState> {
       day: planned,
       lit: [for (final target in planned.targets) _isLit(target, planned)],
       status: status,
-      hasFailed: _wishes.failed?.day == planned.number,
+      // Nothing is said about a target that a new plan has taken away.
+      hasFailed: planned.targets.any(
+        (target) => _wishes.failed == (day: planned.number, target: target.id),
+      ),
     );
   }
 

@@ -293,6 +293,31 @@ void main() {
     });
   });
 
+  testWidgets('a failed tick is not told once its item has gone', (
+    tester,
+  ) async {
+    journey.onSave = () async => throw Exception('disk full');
+    await open(tester);
+    await tap(tester, find.text(item2.text));
+    expect(find.text(_failure), findsOneWidget);
+    plan.deliver(
+      planWith(
+        planDay(
+          8,
+          changes: {
+            'reading': [
+              for (final item in [item1, item3])
+                {'id': item.id, 'text': item.text},
+            ],
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(item2.text), findsNothing);
+    expect(find.text(_failure), findsNothing);
+  });
+
   group('notes', () {
     testWidgets('leaving straight after typing keeps the note', (tester) async {
       for (final (name, leave) in [
@@ -686,6 +711,30 @@ void main() {
       tester.view.viewInsets = FakeViewPadding.zero;
       await tester.pumpAndSettle();
       expect(find.text(item1.text).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('still leaves the notes in sight when a new plan has more '
+        'above them', (tester) async {
+      const size = Size(360, 640);
+      setScreen(tester, size);
+      await open(tester);
+      await tap(tester, find.byType(DiyaField));
+      await showKeyboard(tester);
+      final before = tester.getRect(find.byType(DiyaField));
+      plan.deliver(
+        planWith(
+          planDay(
+            8,
+            changes: {
+              'questions': ['Something new to answer?', ...day8.questions],
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Something new to answer?'), findsOneWidget);
+      expect(tester.getRect(find.byType(DiyaField)), before);
+      expect(before.bottom, lessThanOrEqualTo(size.height - keyboard));
     });
 
     testWidgets('leaves the line being typed in sight in landscape', (

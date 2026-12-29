@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/configure_offline.dart';
 import '../helpers/plan_days.dart';
 
 /// These use the real repositories, wiring and a database file.
@@ -44,7 +45,7 @@ void main() {
 
   Future<void> launch(WidgetTester tester) async {
     await getIt.reset();
-    await configureDependencies(openDatabase: () => NativeDatabase(file));
+    await configureOffline(openDatabase: () => NativeDatabase(file));
     await tester.pumpWidget(const DiyaApp());
     await settle(tester);
   }
@@ -57,7 +58,7 @@ void main() {
 
   Future<void> beginOn(WidgetTester tester, int day) async {
     await tester.runAsync(() async {
-      await configureDependencies(openDatabase: () => NativeDatabase(file));
+      await configureOffline(openDatabase: () => NativeDatabase(file));
       await getIt<JourneyRepository>().start(
         firstDay: day,
         on: AppDate.of(now),

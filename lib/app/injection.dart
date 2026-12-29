@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:diya/core/database/app_database.dart';
 import 'package:diya/features/goals/data/datasources/goals_local_data_source.dart';
 import 'package:diya/features/goals/data/repositories/goals_repository_impl.dart';
@@ -13,6 +15,8 @@ import 'package:diya/features/journey/domain/usecases/reopen_day.dart';
 import 'package:diya/features/journey/domain/usecases/start_journey.dart';
 import 'package:diya/features/journey/presentation/cubits/closing_drafts.dart';
 import 'package:diya/features/plan/data/datasources/plan_asset_source.dart';
+import 'package:diya/features/plan/data/datasources/plan_file_cache.dart';
+import 'package:diya/features/plan/data/datasources/plan_remote_source.dart';
 import 'package:diya/features/plan/data/plan_day_codec_impl.dart';
 import 'package:diya/features/plan/data/repositories/plan_repository_impl.dart';
 import 'package:diya/features/plan/domain/plan_day_codec.dart';
@@ -21,6 +25,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
+import 'package:path_provider/path_provider.dart';
 
 final GetIt getIt = GetIt.instance;
 
@@ -28,10 +33,13 @@ final GetIt getIt = GetIt.instance;
 ///
 /// Each is created when first asked for, so starting the app opens nothing.
 ///
-/// Tests replace what a phone provides: [openDatabase] and [assets].
+/// Tests replace what a phone provides: [openDatabase], [assets], the network
+/// that [createDio] reaches, and the [cacheFolder] for a downloaded plan.
 Future<void> configureDependencies({
   QueryExecutor Function() openDatabase = _openOnPhone,
   AssetBundle? assets,
+  Dio Function() createDio = Dio.new,
+  Future<Directory> Function() cacheFolder = getApplicationSupportDirectory,
 }) async {
   getIt
     ..registerLazySingleton<AppDatabase>(
@@ -40,7 +48,11 @@ Future<void> configureDependencies({
     )
     ..registerLazySingleton<PlanDayCodec>(PlanDayCodecImpl.new)
     ..registerLazySingleton<PlanRepository>(
-      () => PlanRepositoryImpl(PlanAssetSource(assets ?? rootBundle)),
+      () => PlanRepositoryImpl(
+        PlanAssetSource(assets ?? rootBundle),
+        PlanFileCache(cacheFolder),
+        PlanRemoteSource(createDio),
+      ),
     )
     ..registerLazySingleton<JourneyRepository>(
       () => JourneyRepositoryImpl(JourneyLocalDataSource(getIt()), getIt()),
