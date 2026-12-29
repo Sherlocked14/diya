@@ -27,6 +27,11 @@ class JourneyProgress extends Equatable {
   final Map<int, Set<String>> readItems;
   final Map<int, String> notes;
 
+  /// The date each closed day was closed.
+  Map<int, AppDate> get closedOn => {
+    for (final log in logs.values) log.day: ?log.closedOn,
+  };
+
   @override
   List<Object?> get props => [
     startedOn,

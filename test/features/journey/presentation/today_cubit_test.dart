@@ -9,6 +9,7 @@ import 'package:diya/core/time/moment_cubit.dart';
 import 'package:diya/features/journey/data/datasources/journey_local_data_source.dart';
 import 'package:diya/features/journey/data/repositories/journey_repository_impl.dart';
 import 'package:diya/features/journey/domain/repositories/journey_repository.dart';
+import 'package:diya/features/journey/domain/usecases/begin_next_day.dart';
 import 'package:diya/features/journey/presentation/cubits/today_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/today_state.dart';
 import 'package:diya/features/journey/presentation/drift_label.dart';
@@ -59,8 +60,10 @@ void main() {
     withClock(Clock.fixed(time), moment.refresh);
   }
 
-  TodayCubit create([JourneyRepository? repository]) =>
-      TodayCubit(plan, repository ?? journey, moment);
+  TodayCubit create([JourneyRepository? repository]) {
+    final journeys = repository ?? journey;
+    return TodayCubit(plan, journeys, BeginNextDay(plan, journeys), moment);
+  }
 
   /// A cubit that shows Day 8 on its own date, with nothing done.
   Future<TodayCubit> showing() async {
@@ -283,7 +286,7 @@ void main() {
 
     test('can be followed by the next day at once', () async {
       final cubit = await closed(8, copy: copy);
-      await cubit.beginNext();
+      await withClock(Clock(() => now), cubit.beginNext);
       expect(journey.saves, [(begun: 9)]);
     });
 

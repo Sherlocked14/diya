@@ -28,6 +28,7 @@ void main() {
     WidgetTester tester, {
     int? maxLength,
     int lines = 1,
+    bool isOneLine = false,
     double textScale = 1,
     bool reduceMotion = false,
     Prahar prahar = Prahar.bhairav,
@@ -41,6 +42,7 @@ void main() {
           controller: controller,
           maxLength: maxLength,
           lines: lines,
+          isOneLine: isOneLine,
         ),
       ],
     ),
@@ -67,6 +69,35 @@ void main() {
         .getSemantics(find.byType(EditableText))
         .getSemanticsData();
     expect((typed.label, typed.value), ('Notes', 'Hello'));
+  });
+
+  testWidgets('one line of text turns line breaks into spaces', (tester) async {
+    await pump(tester, isOneLine: true, lines: 3, maxLength: 10);
+    await tester.showKeyboard(find.byType(EditableText));
+    for (final (typed, kept) in [
+      ('a\nb', 'a b'),
+      ('a\r\nb\rc\u2028d', 'a b c d'),
+      ('एक\nदो', 'एक दो'),
+      ('12345678\n90', '12345678 9'),
+    ]) {
+      controller.clear();
+      tester.testTextInput.updateEditingValue(_value(typed));
+      await tester.pump();
+      expect(controller.text, kept);
+      expect(controller.selection.extentOffset, kept.length);
+    }
+
+    final configuration = tester.testTextInput.setClientArgs!;
+    expect(configuration['inputAction'], 'TextInputAction.done');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
+
+  testWidgets('more lines of text keep their line breaks', (tester) async {
+    await pump(tester, lines: 3);
+    await tester.enterText(find.byType(EditableText), 'a\nb');
+    expect(controller.text, 'a\nb');
   });
 
   testWidgets('its hint can be read at every hour', (tester) async {

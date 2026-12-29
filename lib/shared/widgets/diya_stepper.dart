@@ -3,39 +3,47 @@ import 'package:diya/core/theme/theme_context.dart';
 import 'package:diya/shared/widgets/pressable.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Chooses a day, one step at a time.
-class DayStepper extends StatelessWidget {
+/// Chooses a number, one step at a time.
+class DiyaStepper extends StatelessWidget {
   const new({
-    required this.day,
-    required this.onEarlier,
-    required this.onLater,
+    required this.value,
+    required this.valueLabel,
+    required this.lessLabel,
+    required this.moreLabel,
+    required this.onLess,
+    required this.onMore,
     super.key,
   });
 
-  final int day;
+  final int value;
 
-  /// Null when there is no earlier day.
-  final VoidCallback? onEarlier;
+  /// What a screen reader says for [value], and for each button.
+  final String valueLabel;
+  final String lessLabel;
+  final String moreLabel;
 
-  /// Null when there is no later day.
-  final VoidCallback? onLater;
+  /// Null when [value] cannot be lower.
+  final VoidCallback? onLess;
+
+  /// Null when [value] cannot be higher.
+  final VoidCallback? onMore;
 
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      _StepButton(sign: '−', label: 'Earlier day', onPressed: onEarlier),
+      _StepButton(sign: '−', label: lessLabel, onPressed: onLess),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: Space.l),
         child: Semantics(
           liveRegion: true,
           child: Text(
-            '$day',
-            semanticsLabel: 'Day $day',
+            '$value',
+            semanticsLabel: valueLabel,
             style: context.text.title,
           ),
         ),
       ),
-      _StepButton(sign: '+', label: 'Later day', onPressed: onLater),
+      _StepButton(sign: '+', label: moreLabel, onPressed: onMore),
     ],
   );
 }

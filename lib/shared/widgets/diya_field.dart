@@ -1,6 +1,7 @@
 import 'package:diya/core/theme/theme_context.dart';
 import 'package:diya/shared/widgets/focus_ring.dart';
 import 'package:diya/shared/widgets/rune_limit_formatter.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A box to write in.
@@ -11,6 +12,9 @@ class DiyaField extends StatefulWidget {
     required this.controller,
     this.maxLength,
     this.lines = 1,
+    this.isOneLine = false,
+    this.isReadOnly = false,
+    this.onChanged,
     super.key,
   });
 
@@ -26,12 +30,28 @@ class DiyaField extends StatefulWidget {
 
   final int lines;
 
+  /// Whether the text itself is a single line, however many [lines] it wraps
+  /// over. A line break becomes a space, and Enter ends the typing.
+  final bool isOneLine;
+
+  /// Whether the text can be read but not changed.
+  final bool isReadOnly;
+
+  /// Told each edit as the field will settle it. That is shorter than what is
+  /// shown while a word being composed is over [maxLength].
+  final ValueChanged<String>? onChanged;
+
   @override
   State<DiyaField> createState() => _DiyaFieldState();
 }
 
 class _DiyaFieldState extends State<DiyaField> {
   static const _radius = 10.0;
+
+  static final _noBreaks = FilteringTextInputFormatter.deny(
+    RegExp('\r\n|[\n\v\f\r\u0085\u2028\u2029]'),
+    replacementString: ' ',
+  );
 
   late RuneLimitFormatter? _limit;
   bool _isFocused = false;
@@ -57,12 +77,13 @@ class _DiyaFieldState extends State<DiyaField> {
     setState(() => _isFocused = isFocused);
     // Leaving the field ends composing without running its formatters.
     if (_limit case final limit? when !isFocused) {
-      final value = widget.controller.value;
-      widget.controller.value = limit.formatEditUpdate(
-        value,
-        value.copyWith(composing: TextRange.empty),
-      );
+      widget.controller.value = limit.settle(widget.controller.value);
     }
+  }
+
+  void _onChanged(String _) {
+    final value = widget.controller.value;
+    widget.onChanged?.call((_limit?.settle(value) ?? value).text);
   }
 
   @override
@@ -86,6 +107,8 @@ class _DiyaFieldState extends State<DiyaField> {
             label: widget.label,
             child: TextField(
               controller: widget.controller,
+              readOnly: widget.isReadOnly,
+              onChanged: _onChanged,
               minLines: widget.lines,
               maxLines: widget.lines,
               style: body.copyWith(color: colors.cream),
@@ -93,7 +116,9 @@ class _DiyaFieldState extends State<DiyaField> {
                 hintText: widget.hint,
                 hintStyle: body.copyWith(color: colors.creamOver(0.77)),
               ),
-              inputFormatters: [?_limit],
+              keyboardType: widget.isOneLine ? TextInputType.text : null,
+              textInputAction: widget.isOneLine ? TextInputAction.done : null,
+              inputFormatters: [if (widget.isOneLine) _noBreaks, ?_limit],
             ),
           ),
         ),

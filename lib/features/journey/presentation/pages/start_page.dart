@@ -2,9 +2,9 @@ import 'package:diya/core/theme/space.dart';
 import 'package:diya/core/theme/theme_context.dart';
 import 'package:diya/features/journey/presentation/cubits/start_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/start_state.dart';
-import 'package:diya/features/journey/presentation/widgets/day_stepper.dart';
 import 'package:diya/shared/widgets/centred_page.dart';
 import 'package:diya/shared/widgets/diya_button.dart';
+import 'package:diya/shared/widgets/diya_stepper.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -51,10 +51,13 @@ class _Choosing extends StatelessWidget {
           style: text.body.copyWith(color: context.colors.soft),
         ),
         const SizedBox(height: Space.l),
-        DayStepper(
-          day: day.number,
-          onEarlier: isSaving || day.number == 1 ? null : cubit.earlier,
-          onLater: isSaving || day.number == lastDay ? null : cubit.later,
+        DiyaStepper(
+          value: day.number,
+          valueLabel: 'Day ${day.number}',
+          lessLabel: 'Earlier day',
+          moreLabel: 'Later day',
+          onLess: isSaving || day.number == 1 ? null : cubit.earlier,
+          onMore: isSaving || day.number == lastDay ? null : cubit.later,
         ),
         const SizedBox(height: Space.m),
         Text('${day.title}. ${day.subtitle}.', style: text.body),

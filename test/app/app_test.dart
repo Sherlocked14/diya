@@ -7,11 +7,8 @@ import 'package:diya/app/injection.dart';
 import 'package:diya/core/theme/diya_colors.dart';
 import 'package:diya/core/time/moment_cubit.dart';
 import 'package:diya/core/time/prahar.dart';
-import 'package:diya/features/journey/domain/repositories/journey_repository.dart';
-import 'package:diya/features/journey/domain/usecases/start_journey.dart';
 import 'package:diya/features/journey/presentation/pages/start_page.dart';
 import 'package:diya/features/journey/presentation/pages/today_page.dart';
-import 'package:diya/features/plan/domain/repositories/plan_repository.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -23,6 +20,7 @@ import '../helpers/fake_repositories.dart';
 import '../helpers/fonts.dart';
 import '../helpers/lifecycle.dart';
 import '../helpers/pump_diya.dart';
+import '../helpers/register.dart';
 import '../helpers/screen.dart';
 
 final Finder _failure = find.text('Diya could not open your progress');
@@ -36,10 +34,7 @@ void main() {
   setUp(() {
     journey = FakeJourneyRepository();
     plan = FakePlanRepository();
-    getIt
-      ..registerSingleton<PlanRepository>(plan)
-      ..registerSingleton<JourneyRepository>(journey)
-      ..registerSingleton(StartJourney(journey));
+    registerWith(plan: plan, journey: journey);
   });
   tearDown(getIt.reset);
 

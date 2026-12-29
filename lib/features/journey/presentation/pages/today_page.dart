@@ -1,19 +1,12 @@
 import 'dart:async';
 
-import 'package:diya/core/theme/space.dart';
-import 'package:diya/core/theme/theme_context.dart';
 import 'package:diya/core/time/moment_cubit.dart';
 import 'package:diya/core/time/prahar.dart';
-import 'package:diya/features/journey/domain/entities/journey_status.dart';
 import 'package:diya/features/journey/presentation/cubits/today_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/today_state.dart';
 import 'package:diya/features/journey/presentation/widgets/open_day_view.dart';
-import 'package:diya/features/plan/domain/entities/plan.dart';
-import 'package:diya/shared/widgets/centred_page.dart';
-import 'package:diya/shared/widgets/content_width.dart';
-import 'package:diya/shared/widgets/journey_row.dart';
+import 'package:diya/features/journey/presentation/widgets/resting_view.dart';
 import 'package:diya/shared/widgets/unreadable_page.dart';
-import 'package:diya/shared/widgets/verse_view.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,6 +17,7 @@ class TodayPage extends StatelessWidget {
     required this.onOpenDay,
     required this.onOpenVerse,
     required this.onCloseDay,
+    required this.onOpenRecord,
     super.key,
   });
 
@@ -34,6 +28,7 @@ class TodayPage extends StatelessWidget {
   final ValueChanged<int> onOpenVerse;
 
   final VoidCallback onCloseDay;
+  final VoidCallback onOpenRecord;
 
   @override
   Widget build(BuildContext context) {
@@ -59,42 +54,24 @@ class TodayPage extends StatelessWidget {
             ),
           ),
         ),
-        TodayResting(:final day, :final status) ||
-        TodayComplete(:final day, :final status) => _ClosedDay(day, status),
+        TodayResting(:final day, :final status, :final nextTitle) =>
+          RestingView(
+            day: day,
+            status: status,
+            action: 'Begin $nextTitle now',
+            onAction: state.isBeginning
+                ? null
+                : () => unawaited(cubit.beginNext()),
+            hint: 'Or rest. It opens by itself in the morning.',
+            hasFailed: state.hasFailed,
+          ),
+        TodayComplete(:final day, :final status) => RestingView(
+          day: day,
+          status: status,
+          action: 'See the whole record',
+          onAction: onOpenRecord,
+        ),
       },
     );
   }
-}
-
-/// A plain look at a closed day, until the resting screen is built.
-class _ClosedDay extends StatelessWidget {
-  const new(this.day, this.status);
-
-  final PlanDay day;
-  final JourneyStatus status;
-
-  @override
-  Widget build(BuildContext context) => CentredPage(
-    children: [
-      ContentWidth(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              '${day.title} is closed.',
-              style: context.text.body.copyWith(color: context.colors.soft),
-            ),
-            const SizedBox(height: Space.xs),
-            JourneyRow(
-              position: status.position,
-              total: status.totalDays,
-              positionClosed: true,
-            ),
-            const SizedBox(height: Space.xl),
-            VerseView(verse: day.verse),
-          ],
-        ),
-      ),
-    ],
-  );
 }

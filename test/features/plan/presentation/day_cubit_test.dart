@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:diya/features/journey/domain/entities/day_log.dart';
+import 'package:diya/features/journey/domain/usecases/reopen_day.dart';
 import 'package:diya/features/plan/presentation/cubits/day_cubit.dart';
 import 'package:diya/features/plan/presentation/cubits/day_state.dart';
 import 'package:fake_async/fake_async.dart';
@@ -23,7 +23,7 @@ void main() {
   });
 
   DayCubit create([int number = 8]) {
-    final cubit = DayCubit(plan, journey, number);
+    final cubit = DayCubit(plan, journey, ReopenDay(journey), number);
     addTearDown(cubit.close);
     return cubit;
   }
@@ -37,15 +37,6 @@ void main() {
   DayReady ready(DayCubit cubit) => cubit.state as DayReady;
 
   Future<void> broken() async => throw Exception('disk full');
-
-  DayLog reopenedLog(int day) => DayLog(
-    day: day,
-    hours: 8,
-    line: '',
-    closedOn: null,
-    snapshot: null,
-    unlit: const {},
-  );
 
   group('what is shown', () {
     for (final first in ['plan', 'journey']) {
@@ -112,7 +103,13 @@ void main() {
       final cubit = await showing();
       expect(
         cubit.state,
-        DayReady(day: copy, read: {item2}, note: '', isClosed: true),
+        DayReady(
+          day: copy,
+          read: {item2},
+          note: '',
+          isClosed: true,
+          canReopen: true,
+        ),
       );
       expect(cubit.toggleRead(item1), isFalse);
       expect(journey.saves, isEmpty);
@@ -220,7 +217,7 @@ void main() {
     /// Runs [body] in fake time with a cubit that shows Day 8.
     void inTime(void Function(FakeAsync time, DayCubit cubit) body) =>
         fakeAsync((time) {
-          final cubit = DayCubit(plan, journey, 8);
+          final cubit = DayCubit(plan, journey, ReopenDay(journey), 8);
           time.flushMicrotasks();
           body(time, cubit);
           unawaited(cubit.close());
@@ -495,6 +492,73 @@ void main() {
     await cubit.close();
     await pumpEventQueue();
     expect((plan.listeners, journey.listeners), (0, 0));
+  });
+
+  group('a failed reopening', () {
+    final closed = begun(firstDay: 8, logs: {8: closedLog(8, on: 1)});
+
+    Future<DayCubit> failed() async {
+      journey
+        ..deliver(closed)
+        ..onSave = broken;
+      final cubit = await showing();
+      expect(await cubit.reopen(), isFalse);
+      expect(ready(cubit).hasFailed, isTrue);
+      return cubit;
+    }
+
+    test('is no longer told once a later note is saved', () async {
+      final cubit = await failed();
+      cubit.noteChanged('one');
+      await cubit.flush();
+      expect(ready(cubit).hasFailed, isTrue);
+      journey.onSave = () async {};
+      cubit.noteChanged('two');
+      await cubit.flush();
+      expect(ready(cubit).hasFailed, isFalse);
+    });
+
+    test('is no longer told once a later tick is saved', () async {
+      final cubit = await failed();
+      // Reopened after all, so it can be ticked.
+      journey
+        ..deliver(begun(firstDay: 8, logs: {8: reopenedLog(8)}))
+        ..onSave = () async {};
+      await pumpEventQueue();
+      expect(ready(cubit).hasFailed, isTrue);
+      cubit.toggleRead(item1);
+      await pumpEventQueue();
+      expect(ready(cubit).hasFailed, isFalse);
+    });
+
+    test('is no longer told while it is tried again', () async {
+      final cubit = await failed();
+      final saving = Completer<void>();
+      journey.onSave = () => saving.future;
+      final again = cubit.reopen();
+      await pumpEventQueue();
+      expect(ready(cubit).hasFailed, isFalse);
+      saving.complete();
+      expect(await again, isTrue);
+    });
+
+    test('is still told when a note sent before it is saved', () async {
+      journey.deliver(closed);
+      final cubit = await showing();
+      final reopening = Completer<void>();
+      final saving = Completer<void>();
+      journey.onSave = () => reopening.future;
+      final result = cubit.reopen();
+      await pumpEventQueue();
+      journey.onSave = () => saving.future;
+      cubit.noteChanged('typed meanwhile');
+      unawaited(cubit.flush());
+      reopening.completeError(Exception('disk full'));
+      expect(await result, isFalse);
+      saving.complete();
+      await pumpEventQueue();
+      expect(ready(cubit).hasFailed, isTrue);
+    });
   });
 }
 

@@ -39,6 +39,18 @@ class RuneLimitFormatter extends TextInputFormatter {
     );
   }
 
+  /// What [value] becomes once the word being composed is finished.
+  TextEditingValue settle(TextEditingValue value) {
+    final settled = value.copyWith(composing: TextRange.empty);
+    if (_fits(value.text)) return settled;
+    final selection = value.selection;
+    return _refuse(
+      _lastWithin(value.text),
+      settled,
+      replacesSelection: selection.isValid && !selection.isCollapsed,
+    );
+  }
+
   bool _fits(String text) => text.runes.length <= max;
 
   String _lastWithin(String text) {

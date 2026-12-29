@@ -1,6 +1,7 @@
 import 'package:diya/core/theme/app_theme.dart';
 import 'package:diya/core/time/prahar.dart';
 import 'package:diya/features/journey/domain/entities/journey_progress.dart';
+import 'package:diya/features/journey/domain/usecases/reopen_day.dart';
 import 'package:diya/features/plan/domain/entities/plan.dart';
 import 'package:diya/features/plan/presentation/cubits/day_cubit.dart';
 import 'package:diya/features/plan/presentation/pages/verse_page.dart';
@@ -42,7 +43,7 @@ void main() {
         key: UniqueKey(),
         theme: AppTheme.of(Prahar.todi),
         home: BlocProvider(
-          create: (_) => DayCubit(plan, journey, day),
+          create: (_) => DayCubit(plan, journey, ReopenDay(journey), day),
           child: VersePage(onBack: () => backs++),
         ),
       ),

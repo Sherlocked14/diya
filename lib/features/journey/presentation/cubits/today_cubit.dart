@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:diya/core/result/result.dart';
 import 'package:diya/core/saving/toggle_wishes.dart';
 import 'package:diya/core/time/moment.dart';
 import 'package:diya/core/time/moment_cubit.dart';
@@ -7,6 +8,7 @@ import 'package:diya/features/journey/domain/day_rules.dart';
 import 'package:diya/features/journey/domain/entities/journey_progress.dart';
 import 'package:diya/features/journey/domain/repositories/journey_repository.dart';
 import 'package:diya/features/journey/domain/target_rules.dart';
+import 'package:diya/features/journey/domain/usecases/begin_next_day.dart';
 import 'package:diya/features/journey/presentation/cubits/today_state.dart';
 import 'package:diya/features/plan/domain/entities/plan.dart';
 import 'package:diya/features/plan/domain/repositories/plan_repository.dart';
@@ -14,13 +16,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Joins the plan, the progress and the clock into what Today shows.
 class TodayCubit extends Cubit<TodayState> {
-  new(this._plans, this._journey, this._moment) : super(const TodayLoading()) {
+  new(this._plans, this._journey, this._beginNextDay, this._moment)
+    : super(const TodayLoading()) {
     _momentChanges = _moment.stream.listen((_) => _show());
     _listen();
   }
 
   final PlanRepository _plans;
   final JourneyRepository _journey;
+  final BeginNextDay _beginNextDay;
   final MomentCubit _moment;
 
   late final StreamSubscription<Moment> _momentChanges;
@@ -29,6 +33,8 @@ class TodayCubit extends Cubit<TodayState> {
 
   Plan? _plan;
   JourneyProgress? _progress;
+  bool _isBeginning = false;
+  bool _hasBeginFailed = false;
 
   late final _wishes = ToggleWishes<_LampKey>(
     onSettled: _show,
@@ -57,12 +63,18 @@ class TodayCubit extends Cubit<TodayState> {
   }
 
   /// Opens the next day before its morning, while the last one rests.
-  ///
-  /// Throws if that cannot be saved.
   Future<void> beginNext() async {
-    if (state case TodayResting(:final status)) {
-      await _journey.beginEarly(status.position + 1);
-    }
+    if (state is! TodayResting || _isBeginning) return;
+    _isBeginning = true;
+    _hasBeginFailed = false;
+    _show();
+    final result = await _beginNextDay();
+    _isBeginning = false;
+    _hasBeginFailed = result is Err && state is TodayResting;
+    // After a success the button waits for the news, which replaces it.
+    if (_hasBeginFailed) return _show();
+    // The morning may have come since the clock was last looked at.
+    _moment.refresh();
   }
 
   void _listen() {
@@ -105,18 +117,16 @@ class TodayCubit extends Cubit<TodayState> {
     final plan = _plan;
     final progress = _progress;
     if (isClosed || plan == null || progress == null) return;
-    emit(_stateOf(plan, progress));
+    final next = _stateOf(plan, progress);
+    // A failure says nothing about the next time the journey rests.
+    if (next is! TodayResting) _hasBeginFailed = false;
+    emit(next);
   }
 
   TodayState _stateOf(Plan plan, JourneyProgress progress) {
-    final status = evaluateJourney(
-      startedOn: progress.startedOn,
-      firstDay: progress.firstDay,
+    final status = statusOf(
+      progress,
       totalDays: plan.days.length,
-      closedOn: {
-        for (final log in progress.logs.values) log.day: ?log.closedOn,
-      },
-      begunEarly: progress.begunEarly,
       today: _moment.state.today,
     );
     final planned = plan.day(status.position);
@@ -128,6 +138,8 @@ class TodayCubit extends Cubit<TodayState> {
         day: closed,
         status: status,
         nextTitle: plan.day(status.position + 1).title,
+        isBeginning: _isBeginning,
+        hasFailed: _hasBeginFailed,
       );
     }
     return TodayOpen(

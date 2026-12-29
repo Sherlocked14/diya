@@ -8,6 +8,7 @@ import 'package:diya/features/plan/presentation/widgets/notes_field.dart';
 import 'package:diya/features/plan/presentation/widgets/reading_list.dart';
 import 'package:diya/shared/widgets/content_width.dart';
 import 'package:diya/shared/widgets/diya_link.dart';
+import 'package:diya/shared/widgets/page_section.dart';
 import 'package:diya/shared/widgets/save_failed.dart';
 import 'package:diya/shared/widgets/unreadable_page.dart';
 import 'package:diya/shared/widgets/whole_words.dart';
@@ -17,9 +18,12 @@ import 'package:material_ui/material_ui.dart';
 
 /// Everything one day of the plan asks for, and the owner's notes on it.
 class DayPage extends StatelessWidget {
-  const new({required this.onBack, super.key});
+  const new({required this.onBack, required this.onReopened, super.key});
 
   final VoidCallback onBack;
+
+  /// Called once the day is open again.
+  final VoidCallback onReopened;
 
   @override
   Widget build(BuildContext context) {
@@ -32,19 +36,36 @@ class DayPage extends StatelessWidget {
         // has slid away.
         DayReady() => PopScope(
           onPopInvokedWithResult: (_, _) => unawaited(cubit.flush()),
-          child: _Day(state, cubit: cubit, onBack: onBack),
+          child: _Day(
+            state,
+            cubit: cubit,
+            onBack: onBack,
+            onReopen: () => unawaited(_reopen(context, cubit)),
+          ),
         ),
       },
     );
   }
+
+  Future<void> _reopen(BuildContext context, DayCubit cubit) async {
+    if (!await cubit.reopen() || !context.mounted) return;
+    // The owner may have gone back in the meantime.
+    if (ModalRoute.of(context)?.isCurrent ?? true) onReopened();
+  }
 }
 
 class _Day extends StatelessWidget {
-  const new(this.state, {required this.cubit, required this.onBack});
+  const new(
+    this.state, {
+    required this.cubit,
+    required this.onBack,
+    required this.onReopen,
+  });
 
   final DayReady state;
   final DayCubit cubit;
   final VoidCallback onBack;
+  final VoidCallback onReopen;
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +102,7 @@ class _Day extends StatelessWidget {
                           style: text.body.copyWith(color: context.colors.soft),
                         ),
                         if (day.reading.isNotEmpty)
-                          _Section('Read first', [
+                          PageSection('Read first', [
                             ReadingList(
                               items: day.reading,
                               read: read,
@@ -94,7 +115,7 @@ class _Day extends StatelessWidget {
                             ),
                           ]),
                         if (day.practice.isNotEmpty)
-                          _Section('Practise', [
+                          PageSection('Practise', [
                             for (final line in day.practice)
                               Padding(
                                 padding: const EdgeInsets.symmetric(
@@ -104,22 +125,24 @@ class _Day extends StatelessWidget {
                               ),
                           ]),
                         if (day.make.isNotEmpty)
-                          _Section('Make', [Text(day.make, style: text.body)]),
+                          PageSection('Make', [
+                            Text(day.make, style: text.body),
+                          ]),
                         if (day.byHand case final byHand?)
-                          _Section('By your own hand', [
+                          PageSection('By your own hand', [
                             Text(
                               '$byHand No AI for this part.',
                               style: text.body,
                             ),
                           ]),
                         if (day.questions.isNotEmpty)
-                          _Section('Be ready to answer', [
+                          PageSection('Be ready to answer', [
                             for (final question in day.questions)
                               Text(question, style: text.body),
                           ]),
                         // The key keeps what is being typed when a section
                         // above comes or goes.
-                        _Section(key: const ValueKey('notes'), 'Notes', [
+                        PageSection(key: const ValueKey('notes'), 'Notes', [
                           NotesField(
                             initialText: note,
                             hasFailed: hasFailed,
@@ -127,6 +150,16 @@ class _Day extends StatelessWidget {
                             onHide: () => unawaited(cubit.flush()),
                           ),
                         ]),
+                        if (state.canReopen) ...[
+                          const SizedBox(height: Space.s),
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: DiyaLink(
+                              label: 'Reopen this day',
+                              onPressed: state.isReopening ? null : onReopen,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -139,27 +172,4 @@ class _Day extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Section extends StatelessWidget {
-  const new(this.title, this.children, {super.key});
-
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: Space.l),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(title, style: context.text.section),
-        ),
-        const SizedBox(height: Space.s),
-        ...children,
-      ],
-    ),
-  );
 }
