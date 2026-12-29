@@ -17,6 +17,7 @@ void main() {
     const allowed = [
       ('goals/domain/a.dart', 'package:equatable/equatable.dart'),
       ('goals/domain/a.dart', 'dart:math'),
+      ('goals/domain/a.dart', 'dart:io'),
       ('goals/domain/a.dart', 'package:diya/core/time/app_date.dart'),
       ('goals/domain/a.dart', 'package:diya/features/plan/domain/b.dart'),
       ('goals/data/a.dart', 'package:drift/drift.dart'),
@@ -119,6 +120,7 @@ const _plainDart = {
   'dart:async',
   'dart:collection',
   'dart:convert',
+  'dart:io',
   'dart:math',
   'package:clock/clock.dart',
   'package:equatable/equatable.dart',

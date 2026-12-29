@@ -6,6 +6,8 @@ import 'package:diya/features/goals/domain/repositories/goals_repository.dart';
 import 'package:diya/features/journey/domain/repositories/journey_repository.dart';
 import 'package:diya/features/plan/domain/plan_day_codec.dart';
 import 'package:diya/features/plan/domain/repositories/plan_repository.dart';
+import 'package:diya/features/record/domain/repositories/backup_exchange.dart';
+import 'package:diya/features/record/domain/repositories/backup_repository.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -32,6 +34,8 @@ void main() {
     expect(getIt<PlanRepository>(), same(getIt<PlanRepository>()));
     expect(getIt<JourneyRepository>(), same(getIt<JourneyRepository>()));
     expect(getIt<GoalsRepository>(), same(getIt<GoalsRepository>()));
+    expect(getIt<BackupRepository>(), same(getIt<BackupRepository>()));
+    expect(getIt<BackupExchange>(), same(getIt<BackupExchange>()));
     expect(await getIt<JourneyRepository>().watch().first, isNull);
   });
 
