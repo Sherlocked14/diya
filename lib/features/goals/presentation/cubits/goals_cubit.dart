@@ -43,7 +43,9 @@ class GoalsCubit extends Cubit<GoalsState> {
   /// Goals removed on the screen that the saved ones may still contain.
   final Set<int> _hidden = {};
 
-  bool _hasFailed = false;
+  /// Whether a tick or a new goal was not saved.
+  bool _hasSaveFailed = false;
+  bool _hasRemovalFailed = false;
   int _failures = 0;
 
   late final _wishes = ToggleWishes<_GoalOnDate>(
@@ -123,7 +125,10 @@ class GoalsCubit extends Cubit<GoalsState> {
 
   Future<void> _write(_GoalOnDate removal) async {
     try {
-      await _save(() => _repository.remove(removal.id, removal.on));
+      await _save(
+        () => _repository.remove(removal.id, removal.on),
+        isRemoval: true,
+      );
       // It stays hidden until the news arrives, or it would flash back.
     } on Object catch (error, stackTrace) {
       _hidden.remove(removal.id);
@@ -133,15 +138,25 @@ class GoalsCubit extends Cubit<GoalsState> {
   }
 
   /// Runs [save] and remembers whether it failed, for one message about them
-  /// all. A save that was already under way says nothing about a later failure.
-  Future<void> _save(Future<void> Function() save) async {
+  /// all. A save that was already under way says nothing about a later failure,
+  /// and a removal, which writes itself, nothing about a failed tick or goal.
+  Future<void> _save(
+    Future<void> Function() save, {
+    bool isRemoval = false,
+  }) async {
     final failuresBefore = _failures;
     try {
       await save();
-      if (_failures == failuresBefore) _hasFailed = false;
+      if (_failures != failuresBefore) return;
+      _hasRemovalFailed = false;
+      if (!isRemoval) _hasSaveFailed = false;
     } on Object {
       _failures++;
-      _hasFailed = true;
+      if (isRemoval) {
+        _hasRemovalFailed = true;
+      } else {
+        _hasSaveFailed = true;
+      }
       rethrow;
     }
   }
@@ -170,7 +185,8 @@ class GoalsCubit extends Cubit<GoalsState> {
   void _onMoment(Moment moment) {
     // What failed yesterday cannot be tried again today.
     if (state case GoalsReady(:final today) when today != moment.today) {
-      _hasFailed = false;
+      _hasSaveFailed = false;
+      _hasRemovalFailed = false;
     }
     _show();
   }
@@ -187,7 +203,7 @@ class GoalsCubit extends Cubit<GoalsState> {
         ],
         today: today,
         removed: _removal?.id,
-        hasFailed: _hasFailed,
+        hasFailed: _hasSaveFailed || _hasRemovalFailed,
       ),
     );
   }

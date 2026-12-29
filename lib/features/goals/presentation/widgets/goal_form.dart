@@ -7,6 +7,7 @@ import 'package:diya/shared/widgets/above_keyboard.dart';
 import 'package:diya/shared/widgets/diya_button.dart';
 import 'package:diya/shared/widgets/diya_field.dart';
 import 'package:diya/shared/widgets/diya_option.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Where a new goal is written.
@@ -40,8 +41,11 @@ class _GoalFormState extends State<GoalForm> {
   }
 
   void _onPressed() {
-    if (_text.trim().isEmpty) return _focus.requestFocus();
-    unawaited(_add());
+    if (_text.trim().isNotEmpty) return unawaited(_add());
+    if (!_focus.hasFocus) return _focus.requestFocus();
+    // Putting the keyboard away leaves the focus, and asking for the focus
+    // again would not bring it back.
+    unawaited(SystemChannels.textInput.invokeMethod<void>('TextInput.show'));
   }
 
   Future<void> _add() async {

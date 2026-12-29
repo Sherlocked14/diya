@@ -2,6 +2,7 @@ import 'dart:ui' show Tristate;
 
 import 'package:diya/app/router/tab_shell.dart';
 import 'package:diya/core/theme/app_theme.dart';
+import 'package:diya/core/theme/diya_colors.dart';
 import 'package:diya/core/time/prahar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -83,6 +84,18 @@ void main() {
       expect(
         semantics.flagsCollection.isSelected,
         tab == 'Goals' ? Tristate.isTrue : Tristate.isFalse,
+        reason: tab,
+      );
+    }
+  });
+
+  testWidgets('the tabs that are not open are softer', (tester) async {
+    await open(tester);
+    final colors = DiyaColors.of(Prahar.yaman);
+    for (final tab in _tabs) {
+      expect(
+        tester.widget<Text>(find.text(tab)).style?.color,
+        tab == 'Today' ? colors.cream : colors.soft,
         reason: tab,
       );
     }

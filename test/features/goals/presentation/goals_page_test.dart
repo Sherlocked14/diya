@@ -183,12 +183,27 @@ void main() {
         await add(tester, text);
         expect(goals.saves, isEmpty);
       }
-      // The button leads to the field instead.
-      expect(tester.testTextInput.isVisible, isTrue);
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump();
       expect(goals.saves, isEmpty);
       expect(tester.testTextInput.isVisible, isFalse);
+    });
+
+    testWidgets('nothing leads to the field instead', (tester) async {
+      await open(tester);
+      final keyboard = tester.testTextInput;
+      bool hasFocus() => tester.widget<EditableText>(field).focusNode.hasFocus;
+      expect((hasFocus(), keyboard.isVisible), (false, false));
+      await tap(tester, addButton);
+      expect((hasFocus(), keyboard.isVisible), (true, true));
+
+      // The back button puts the keyboard away, and the field keeps the focus.
+      keyboard.hide();
+      await tester.pump();
+      expect((hasFocus(), keyboard.isVisible), (true, false));
+      await tap(tester, addButton);
+      expect((hasFocus(), keyboard.isVisible), (true, true));
+      expect(goals.saves, isEmpty);
     });
 
     testWidgets('clears the field, and keeps the choice', (tester) async {
@@ -535,6 +550,44 @@ void main() {
         lessThanOrEqualTo(floor(tester)),
       );
     });
+
+    for (final (size, scale) in [
+      (const Size(320, 640), 2.0),
+      (const Size(640, 360), 1.0),
+    ]) {
+      testWidgets('three lines are all in sight, $size at $scale', (
+        tester,
+      ) async {
+        setScreen(tester, size, textScale: scale);
+        final keyboard = size.width > size.height ? 200.0 : 280.0;
+        goals.deliver([for (var id = 1; id <= 4; id++) goal(id, 'Goal $id.')]);
+        await open(tester);
+        await tap(tester, field);
+        tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+        await tester.pumpAndSettle();
+        void expectInSight(String reason) {
+          final rect = tester.getRect(find.byType(DiyaField));
+          expect(rect.top, greaterThanOrEqualTo(0), reason: reason);
+          expect(
+            rect.bottom,
+            lessThanOrEqualTo(floor(tester) + 0.01),
+            reason: reason,
+          );
+        }
+
+        expectInSight('empty');
+        await tester.enterText(field, 'W' * 60);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getSize(find.byType(DiyaField)).height,
+          greaterThanOrEqualTo(3 * 24 * scale),
+        );
+        expectInSight('typed');
+        goals.deliver([for (var id = 1; id <= 5; id++) goal(id, 'Goal $id.')]);
+        await tester.pumpAndSettle();
+        expectInSight('pushed down');
+      });
+    }
 
     testWidgets('can be reached in landscape, whatever the page says', (
       tester,

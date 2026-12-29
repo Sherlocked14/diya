@@ -36,8 +36,9 @@ class PlanPage extends StatelessWidget {
   );
 }
 
-/// The list, which finds the current day by itself when it opens, and again
-/// whenever another day becomes the current one.
+/// The list, which finds the current day by itself: when it opens, whenever
+/// another day becomes the current one, and when the screen or the text changes
+/// size while that day is in sight.
 class _Days extends StatefulWidget {
   const new(this.state, {required this.onOpenDay});
 
@@ -59,18 +60,19 @@ class _DaysState extends State<_Days> {
   /// the current day stands is only known after that.
   bool _isPlaced = false;
 
-  int get _current => widget.state.status.position;
+  /// What the list was last laid out for.
+  (Size, TextScaler)? _sizes;
 
-  @override
-  void initState() {
-    super.initState();
-    _findCurrent();
-  }
+  /// Where the current day stood then, from the top of the list, and how much
+  /// of the list the screen showed.
+  ({double top, double bottom, double screen})? _place;
+
+  int get _current => widget.state.status.position;
 
   @override
   void didUpdateWidget(_Days old) {
     super.didUpdateWidget(old);
-    if (_current != old.state.status.position) _findCurrent();
+    if (_current != old.state.status.position) _isPlaced = false;
   }
 
   @override
@@ -79,64 +81,119 @@ class _DaysState extends State<_Days> {
     super.dispose();
   }
 
-  void _findCurrent() => WidgetsBinding.instance.addPostFrameCallback((_) {
+  bool get _isInSight {
+    final place = _place;
+    if (place == null) return false;
+    final offset = _scroll.offset;
+    return place.bottom > offset && place.top < offset + place.screen;
+  }
+
+  /// Runs while the list is being laid out, and so not under another page. A
+  /// turn of the phone there is noticed on the way back.
+  void _beforeLayout((Size, TextScaler) sizes) {
+    if (_sizes != sizes && _isInSight) _isPlaced = false;
+    _sizes = sizes;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _afterLayout());
+  }
+
+  void _afterLayout() {
     if (!mounted) return;
     final tile = _currentTile.currentContext!.findRenderObject()! as RenderBox;
     final position = _scroll.position;
     final top = RenderAbstractViewport.of(tile).getOffsetToReveal(tile, 0);
-    final room = max<double>(0, position.viewportDimension - tile.size.height);
-    position.jumpTo(
-      (top.offset - min(_above, room)).clamp(0, position.maxScrollExtent),
-    );
-    if (!_isPlaced) setState(() => _isPlaced = true);
+    final height = tile.size.height;
+    final screen = position.viewportDimension;
+    // A keyboard on another tab lowers this one too, but only for a while.
+    if (_place == null || View.of(context).viewInsets.bottom == 0) {
+      _place = (top: top.offset, bottom: top.offset + height, screen: screen);
+    }
+    if (_isPlaced) return;
+    final above = min(_above, max<double>(0, screen - height));
+    position.jumpTo((top.offset - above).clamp(0, position.maxScrollExtent));
+    setState(() => _isPlaced = true);
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, _) {
+      _beforeLayout((
+        MediaQuery.sizeOf(context),
+        MediaQuery.textScalerOf(context),
+      ));
+      return Opacity(
+        opacity: _isPlaced ? 1 : 0,
+        // A screen reader keeps its place while nothing is drawn.
+        alwaysIncludeSemantics: true,
+        child: _List(
+          widget.state,
+          scroll: _scroll,
+          currentTile: _currentTile,
+          onOpenDay: widget.onOpenDay,
+        ),
+      );
+    },
+  );
+}
+
+class _List extends StatelessWidget {
+  const new(
+    this.state, {
+    required this.scroll,
+    required this.currentTile,
+    required this.onOpenDay,
   });
+
+  final PlanReady state;
+  final ScrollController scroll;
+
+  /// The key of the tile of the current day.
+  final GlobalKey currentTile;
+
+  final ValueChanged<int> onOpenDay;
 
   @override
   Widget build(BuildContext context) {
-    final PlanReady(:phases, :rows, :status) = widget.state;
+    final PlanReady(:phases, :rows, :status) = state;
     final text = context.text;
-    return Opacity(
-      opacity: _isPlaced ? 1 : 0,
-      child: SingleChildScrollView(
-        controller: _scroll,
-        child: ContentWidth(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.xl,
-              Space.pageTop,
-              Space.xl,
-              Space.l,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Semantics(
-                  header: true,
-                  child: WholeWords(
-                    '${numberInWords(rows.length)} days',
-                    style: text.title,
-                  ),
+    return SingleChildScrollView(
+      controller: scroll,
+      child: ContentWidth(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.xl,
+            Space.pageTop,
+            Space.xl,
+            Space.l,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                header: true,
+                child: WholeWords(
+                  '${numberInWords(rows.length)} days',
+                  style: text.title,
                 ),
-                Text(
-                  '${driftLabel(status.drift)}. '
-                  '${status.isComplete ? 'Ended' : 'Ends'} '
-                  '${dayAndMonth(status.finishDate)}.',
-                  style: text.body.copyWith(color: context.colors.soft),
-                ),
-                for (final Phase(:title, :from, :to) in phases)
-                  PageSection(title, [
-                    for (final row in rows)
-                      if (row.number >= from && row.number <= to)
-                        PlanDayTile(
-                          key: row.number == _current
-                              ? _currentTile
-                              : ValueKey(row.number),
-                          row: row,
-                          onPressed: () => widget.onOpenDay(row.number),
-                        ),
-                  ]),
-              ],
-            ),
+              ),
+              Text(
+                '${driftLabel(status.drift)}. '
+                '${status.isComplete ? 'Ended' : 'Ends'} '
+                '${dayAndMonth(status.finishDate)}.',
+                style: text.body.copyWith(color: context.colors.soft),
+              ),
+              for (final Phase(:title, :from, :to) in phases)
+                PageSection(title, [
+                  for (final row in rows)
+                    if (row.number >= from && row.number <= to)
+                      PlanDayTile(
+                        key: row.number == status.position
+                            ? currentTile
+                            : ValueKey(row.number),
+                        row: row,
+                        onPressed: () => onOpenDay(row.number),
+                      ),
+                ]),
+            ],
           ),
         ),
       ),

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:clock/clock.dart';
 import 'package:diya/core/theme/app_theme.dart';
 import 'package:diya/core/theme/diya_colors.dart';
@@ -312,6 +314,82 @@ void main() {
       expect(inTile(13, 'Open now'), findsOneWidget);
       expect(tester.getTopLeft(tile(13)).dy, moreOrLessEquals(300));
     });
+
+    group('after the screen or the text changes', () {
+      const upright = Size(360, 640);
+
+      for (final day in [9, 12, 16, 20]) {
+        testWidgets('is still in sight, Day $day', (tester) async {
+          setScreen(tester, upright);
+          await open(tester, upTo(day - 1, begunEarly: {day}));
+          for (final (size, scale) in [
+            (upright.flipped, 1.0),
+            (upright, 1.0),
+            (upright, 1.3),
+            (upright.flipped, 1.3),
+            (upright, 1.0),
+          ]) {
+            setScreen(tester, size, textScale: scale);
+            final tops = <double>[];
+            for (var i = 0; i < 4; i++) {
+              // What was painted, before the page scrolls.
+              tester.binding
+                ..addPostFrameCallback((_) {
+                  if (isDrawn(tester)) {
+                    tops.add(tester.getTopLeft(tile(day)).dy);
+                  }
+                })
+                ..scheduleFrame();
+              await tester.pump(const Duration(milliseconds: 16));
+            }
+            final reason = '$size, $scale times';
+            expect(tops, isNotEmpty, reason: reason);
+            expect(tops.toSet(), hasLength(1), reason: reason);
+            final rect = tester.getRect(tile(day));
+            expect(
+              rect.top,
+              moreOrLessEquals(min(300, size.height - rect.height)),
+              reason: reason,
+            );
+          }
+        });
+      }
+
+      testWidgets('is left alone once scrolled out of sight', (tester) async {
+        setScreen(tester, upright);
+        await open(tester, upTo(19, begunEarly: {20}));
+        tester
+            .state<ScrollableState>(find.byType(Scrollable))
+            .position
+            .jumpTo(150);
+        await tester.pumpAndSettle();
+        for (final (size, scale) in [
+          (upright.flipped, 1.0),
+          (upright, 1.0),
+          (upright, 1.3),
+        ]) {
+          setScreen(tester, size, textScale: scale);
+          await tester.pumpAndSettle();
+          expect(offset(tester), 150, reason: '$size, $scale times');
+        }
+      });
+
+      testWidgets('keeps the place chosen when nothing changes', (
+        tester,
+      ) async {
+        setScreen(tester, upright);
+        await open(tester, upTo(11, begunEarly: {12}));
+        await tester.drag(find.byType(Scrollable), const Offset(0, 100));
+        await tester.pumpAndSettle();
+        final chosen = offset(tester);
+        // A keyboard on another tab makes this one lower for a while.
+        tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+        await tester.pumpAndSettle();
+        tester.view.viewInsets = FakeViewPadding.zero;
+        await tester.pumpAndSettle();
+        expect(offset(tester), chosen);
+      });
+    });
   });
 
   group('a screen reader', () {
@@ -331,7 +409,7 @@ void main() {
         label(tester, 7),
         'Day 7. Vault. Closed. Left unlit: push to GitHub.',
       );
-      expect(label(tester, 8), 'Day 8. SyncKit. Open now.');
+      expect(label(tester, 8), 'Day 8. SyncKit. Milestone. Open now.');
       expect(label(tester, 9), 'Day 9. Spectrum. Expected 2 January.');
       for (final day in [6, 7, 8, 9]) {
         final node = tester.getSemantics(tile(day));

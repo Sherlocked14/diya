@@ -25,7 +25,8 @@ class PlanDayTile extends StatelessWidget {
     return Pressable(
       onPressed: onPressed,
       child: Semantics(
-        label: 'Day $number. $title. $_spoken',
+        label:
+            'Day $number. $title. ${isMilestone ? 'Milestone. ' : ''}$_spoken',
         excludeSemantics: true,
         child: DecoratedBox(
           decoration: BoxDecoration(

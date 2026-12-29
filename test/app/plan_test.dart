@@ -15,6 +15,8 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/screen.dart';
+
 /// These use the real repositories, wiring and a database file.
 void main() {
   late File file;
@@ -155,6 +157,44 @@ void main() {
       await tap(tester, find.text('Plan'));
       expect(inTile(9, 'Open now').hitTestable(), findsOneWidget);
       expect(offset(tester), isNot(chosen));
+    }),
+  );
+
+  testWidgets(
+    'the current day is in sight after a turn under a day’s page',
+    (tester) => atNow(DateTime(2027, 1, 8, 20), () async {
+      setScreen(tester, const Size(360, 640));
+      await beginOnDay8(tester);
+      await tap(tester, find.text('Plan'));
+      await tester.tap(tile(8));
+      await settle(tester);
+      expect(find.byType(DayPage), findsOneWidget);
+      setScreen(tester, const Size(640, 360));
+      await settle(tester);
+      await tester.binding.handlePopRoute();
+      await settle(tester);
+      expect(inTile(8, 'Open now').hitTestable(), findsOneWidget);
+    }),
+  );
+
+  testWidgets(
+    'the current day is in sight after a turn while typing on Goals',
+    (tester) => atNow(DateTime(2027, 1, 8, 20), () async {
+      setScreen(tester, const Size(360, 640));
+      await beginOnDay8(tester);
+      await tap(tester, find.text('Plan'));
+      await tester.drag(find.byType(PlanPage), const Offset(0, 150));
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('Goals'));
+      await tap(tester, find.byType(EditableText));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+      await settle(tester);
+      setScreen(tester, const Size(640, 360));
+      await settle(tester);
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await settle(tester);
+      await tap(tester, find.text('Plan'));
+      expect(inTile(8, 'Open now').hitTestable(), findsOneWidget);
     }),
   );
 

@@ -361,6 +361,65 @@ void main() {
       });
     });
 
+    test('goes on while a goal is added, and Undo still works', () {
+      timed((async) {
+        cubit.remove(2);
+        async.elapse(const Duration(seconds: 1));
+        unawaited(cubit.add('Swim', GoalRepeat.daily));
+        async.flushMicrotasks();
+        goals.deliver([water, walk, reply, goal(4, 'Swim')]);
+        async.flushMicrotasks();
+        expect(goals.saves, [
+          (added: 'Swim', repeat: GoalRepeat.daily, on: _today),
+        ]);
+        expect(shown(), [1, 3, 4]);
+        expect(ready().removed, 2);
+        cubit.undoRemoval();
+        expect(shown(), [1, 2, 3, 4]);
+        async.elapse(undoTime);
+        expect(goals.saves, hasLength(1));
+      });
+    });
+
+    test('says nothing about a tick or a goal that was not saved', () {
+      timed((async) {
+        for (final fail in [
+          () => tap(1),
+          () => unawaited(cubit.add('Swim', GoalRepeat.daily)),
+        ]) {
+          goals.onSave = () async {};
+          cubit.remove(2);
+          goals.onSave = broken;
+          fail();
+          async.flushMicrotasks();
+          goals.onSave = () async {};
+          async.elapse(undoTime);
+          expect(goals.saves.last, (removed: 2, on: _today));
+          expect(ready().hasFailed, isTrue);
+          tap(1);
+          async.flushMicrotasks();
+          expect(ready().hasFailed, isFalse);
+          goals
+            ..deliver([water, reply])
+            ..deliver([water, walk, reply]);
+          async.flushMicrotasks();
+        }
+      });
+    });
+
+    test('that fails is not told again once a tick works', () {
+      timed((async) {
+        goals.onSave = broken;
+        cubit.remove(2);
+        async.elapse(undoTime);
+        expect(ready().hasFailed, isTrue);
+        goals.onSave = () async {};
+        tap(1);
+        async.flushMicrotasks();
+        expect(ready().hasFailed, isFalse);
+      });
+    });
+
     test('that fails after the page has gone is harmless', () {
       timed((async) {
         goals.onSave = broken;

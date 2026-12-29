@@ -197,6 +197,14 @@ void main() {
       }
     });
 
+    test('is a milestone if its saved copy says so', () async {
+      plan.deliver(planWith(planDay(8, changes: {'isMilestone': false})));
+      final cubit = await showing(
+        begun(firstDay: 8, logs: {8: closedLog(8, on: 1, copy: day8)}),
+      );
+      expect(row(cubit, 8).isMilestone, isTrue);
+    });
+
     test('has none once it is reopened', () async {
       final cubit = await showing(
         begun(firstDay: 8, logs: {8: reopenedLog(8)}),
