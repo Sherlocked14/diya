@@ -12,6 +12,9 @@ class Goal extends Equatable {
     required this.tickedOn,
   });
 
+  /// The most code points [text] can have, which is how the database counts.
+  static const maxText = 60;
+
   final int id;
   final String text;
   final GoalRepeat repeat;

@@ -104,7 +104,7 @@ class _Closing extends StatelessWidget {
                         ]),
                         PageSection(_lineTitle, [
                           AboveKeyboard(
-                            hasFailed: hasFailed,
+                            around: hasFailed,
                             child: Column(
                               children: [
                                 ClosingLineField(

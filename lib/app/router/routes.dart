@@ -4,6 +4,8 @@ import 'package:diya/app/injection.dart';
 import 'package:diya/app/router/tab_shell.dart';
 import 'package:diya/core/theme/space.dart';
 import 'package:diya/core/theme/theme_context.dart';
+import 'package:diya/features/goals/presentation/cubits/goals_cubit.dart';
+import 'package:diya/features/goals/presentation/pages/goals_page.dart';
 import 'package:diya/features/journey/presentation/cubits/close_day_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/start_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/today_cubit.dart';
@@ -97,8 +99,10 @@ class GoalsRoute extends GoRouteData with $GoalsRoute {
   const new();
 
   @override
-  Widget build(BuildContext context, GoRouterState state) =>
-      const _Unbuilt('Goals');
+  Widget build(BuildContext context, GoRouterState state) => BlocProvider(
+    create: (context) => GoalsCubit(getIt(), context.read()),
+    child: const GoalsPage(),
+  );
 }
 
 class RecordRoute extends GoRouteData with $RecordRoute {

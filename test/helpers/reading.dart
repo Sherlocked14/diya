@@ -3,10 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Checks that no text on the page is cut, and that its end can be reached.
+/// Words in a text that contains [unbroken] may run over two lines.
 Future<void> expectReadable(
   WidgetTester tester,
   Size size, {
   String? reason,
+  String? unbroken,
 }) async {
   expect(tester.takeException(), isNull, reason: reason);
   final texts = find.byType(Text);
@@ -28,6 +30,9 @@ Future<void> expectReadable(
       reason: why,
     );
     expect(paragraph.didExceedMaxLines, isFalse, reason: why);
+    if (unbroken != null && paragraph.text.toPlainText().contains(unbroken)) {
+      continue;
+    }
     // A narrower box than the longest word would cut it in two.
     expect(
       paragraph.getMinIntrinsicWidth(double.infinity),

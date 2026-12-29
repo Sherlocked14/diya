@@ -68,7 +68,7 @@ class _NotesFieldState extends State<NotesField> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) => AboveKeyboard(
-    hasFailed: widget.hasFailed,
+    around: widget.hasFailed,
     child: DiyaField(
       label: 'Notes',
       hint: 'Anything worth keeping',

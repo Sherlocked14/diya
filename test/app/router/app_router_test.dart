@@ -143,7 +143,7 @@ void main() {
     setScreen(tester, const Size(320, 160), textScale: 2);
     await openBegun(tester);
     ScrollPosition position() =>
-        tester.state<ScrollableState>(find.byType(Scrollable)).position;
+        tester.state<ScrollableState>(find.byType(Scrollable).first).position;
 
     await tester.drag(find.byType(Scrollable), const Offset(0, -20));
     await tester.pumpAndSettle();
@@ -174,7 +174,7 @@ void main() {
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(title('Goals'), findsOneWidget, reason: to);
+      expect(title('Your own goals'), findsOneWidget, reason: to);
       expect(find.text('Record'), findsOneWidget, reason: to);
     }
   });

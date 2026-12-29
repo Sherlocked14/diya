@@ -1,6 +1,6 @@
 import 'package:diya/core/theme/space.dart';
 import 'package:diya/core/theme/theme_context.dart';
-import 'package:diya/shared/widgets/pressable.dart';
+import 'package:diya/shared/widgets/diya_option.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,9 +34,10 @@ class TabShell extends StatelessWidget {
               alignment: WrapAlignment.spaceBetween,
               children: [
                 for (final (i, label) in _labels.indexed)
-                  _Tab(
+                  DiyaOption(
                     label: label,
-                    isCurrent: i == _shell.currentIndex,
+                    isSelected: i == _shell.currentIndex,
+                    otherColor: context.colors.soft,
                     onPressed: () => _open(i),
                   ),
               ],
@@ -49,50 +50,4 @@ class TabShell extends StatelessWidget {
 
   void _open(int i) =>
       _shell.goBranch(i, initialLocation: i == _shell.currentIndex);
-}
-
-class _Tab extends StatelessWidget {
-  const new({
-    required this.label,
-    required this.isCurrent,
-    required this.onPressed,
-  });
-
-  final String label;
-  final bool isCurrent;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Pressable(
-      onPressed: onPressed,
-      child: Center(
-        widthFactor: 1,
-        heightFactor: 1,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: isCurrent ? colors.gold : Colors.transparent,
-                width: 2,
-              ),
-            ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: Space.s),
-            child: Semantics(
-              selected: isCurrent,
-              child: Text(
-                label,
-                style: context.text.body.copyWith(
-                  color: isCurrent ? colors.cream : colors.soft,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

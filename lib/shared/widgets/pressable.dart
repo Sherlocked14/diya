@@ -8,6 +8,7 @@ class Pressable extends StatefulWidget {
   const new({
     required this.onPressed,
     required this.child,
+    this.onLongPress,
     this.radius = 4,
     super.key,
   });
@@ -16,6 +17,10 @@ class Pressable extends StatefulWidget {
 
   /// Null when the button is disabled.
   final VoidCallback? onPressed;
+
+  /// Called instead of [onPressed] when the button is held. Hard to find, so
+  /// offer the same in another way too.
+  final VoidCallback? onLongPress;
 
   /// The corners of [child], for the focus ring.
   final double radius;
@@ -55,6 +60,7 @@ class _PressableState extends State<Pressable> {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: isEnabled ? Feedback.wrapForTap(_press, context) : null,
+            onLongPress: isEnabled ? widget.onLongPress : null,
             child: Opacity(
               opacity: isEnabled ? 1 : 0.35,
               child: ConstrainedBox(

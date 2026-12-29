@@ -12,9 +12,12 @@ class DiyaField extends StatefulWidget {
     required this.controller,
     this.maxLength,
     this.lines = 1,
+    this.growsTo,
     this.isOneLine = false,
     this.isReadOnly = false,
     this.onChanged,
+    this.onSubmitted,
+    this.focusNode,
     super.key,
   });
 
@@ -30,6 +33,10 @@ class DiyaField extends StatefulWidget {
 
   final int lines;
 
+  /// The most lines the field grows to as the text gets longer, or null to keep
+  /// its height.
+  final int? growsTo;
+
   /// Whether the text itself is a single line, however many [lines] it wraps
   /// over. A line break becomes a space, and Enter ends the typing.
   final bool isOneLine;
@@ -40,6 +47,12 @@ class DiyaField extends StatefulWidget {
   /// Told each edit as the field will settle it. That is shorter than what is
   /// shown while a word being composed is over [maxLength].
   final ValueChanged<String>? onChanged;
+
+  /// Called when Enter ends the typing. [onChanged] has told the text.
+  final VoidCallback? onSubmitted;
+
+  /// Lets the page put the cursor in the field.
+  final FocusNode? focusNode;
 
   @override
   State<DiyaField> createState() => _DiyaFieldState();
@@ -108,9 +121,11 @@ class _DiyaFieldState extends State<DiyaField> {
             child: TextField(
               controller: widget.controller,
               readOnly: widget.isReadOnly,
+              focusNode: widget.focusNode,
               onChanged: _onChanged,
+              onSubmitted: (_) => widget.onSubmitted?.call(),
               minLines: widget.lines,
-              maxLines: widget.lines,
+              maxLines: widget.growsTo ?? widget.lines,
               style: body.copyWith(color: colors.cream),
               decoration: InputDecoration(
                 hintText: widget.hint,
