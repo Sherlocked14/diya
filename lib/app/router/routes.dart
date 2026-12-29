@@ -8,6 +8,9 @@ import 'package:diya/features/journey/presentation/cubits/start_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/today_cubit.dart';
 import 'package:diya/features/journey/presentation/pages/start_page.dart';
 import 'package:diya/features/journey/presentation/pages/today_page.dart';
+import 'package:diya/features/plan/presentation/cubits/day_cubit.dart';
+import 'package:diya/features/plan/presentation/pages/day_page.dart';
+import 'package:diya/features/plan/presentation/pages/verse_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -66,9 +69,9 @@ class TodayRoute extends GoRouteData with $TodayRoute {
   Widget build(BuildContext context, GoRouterState state) => BlocProvider(
     create: (context) => TodayCubit(getIt(), getIt(), context.read()),
     child: TodayPage(
-      onOpenDay: (day) => unawaited(DayRoute(day).push<void>(context)),
-      onOpenVerse: (day) => unawaited(VerseRoute(day).push<void>(context)),
-      onCloseDay: () => unawaited(const CloseDayRoute().push<void>(context)),
+      onOpenDay: (day) => _openOverTabs(context, DayRoute(day).location),
+      onOpenVerse: (day) => _openOverTabs(context, VerseRoute(day).location),
+      onCloseDay: () => _openOverTabs(context, const CloseDayRoute().location),
     ),
   );
 }
@@ -97,8 +100,8 @@ class RecordRoute extends GoRouteData with $RecordRoute {
       const _Unbuilt('Record');
 }
 
-// The routes below cover the tabs. Open them with push, so that the system back
-// button returns to the tab underneath.
+// The routes below cover the tabs. Open them with _openOverTabs, so that the
+// system back button returns to the tab underneath.
 
 @TypedGoRoute<DayRoute>(path: '/days/:number')
 class DayRoute extends GoRouteData with $DayRoute {
@@ -110,7 +113,7 @@ class DayRoute extends GoRouteData with $DayRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) =>
-      _Unbuilt('Day $number');
+      _dayProvider(number, child: DayPage(onBack: () => _goBack(context)));
 }
 
 @TypedGoRoute<VerseRoute>(path: '/days/:number/verse')
@@ -123,7 +126,7 @@ class VerseRoute extends GoRouteData with $VerseRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) =>
-      const _Unbuilt('Verse');
+      _dayProvider(number, child: VersePage(onBack: () => _goBack(context)));
 }
 
 @TypedGoRoute<CloseDayRoute>(path: '/close')
@@ -149,6 +152,27 @@ class StartRoute extends GoRouteData with $StartRoute {
     child: const StartPage(),
   );
 }
+
+/// The key gives each day its own cubit when one is opened in place of another.
+Widget _dayProvider(int number, {required Widget child}) => BlocProvider(
+  key: ValueKey(number),
+  create: (_) => DayCubit(getIt(), getIt(), number),
+  child: child,
+);
+
+/// Opens the page at [location] from a tab, unless one is open already.
+///
+/// The router knows of a new page at once, but a second tap can still land on
+/// the tab before the page is drawn. It would open the same page twice.
+void _openOverTabs(BuildContext context, String location) {
+  final router = GoRouter.of(context);
+  final pages = router.routerDelegate.currentConfiguration;
+  if (pages.last is ImperativeRouteMatch) return;
+  unawaited(router.push<void>(location));
+}
+
+void _goBack(BuildContext context) =>
+    context.canPop() ? context.pop() : const TodayRoute().go(context);
 
 /// Stands in for a page that a later task builds. Delete it with its last use.
 class _Unbuilt extends StatelessWidget {

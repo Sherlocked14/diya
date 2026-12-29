@@ -71,7 +71,7 @@ class FakeJourneyRepository extends Fake implements JourneyRepository {
   /// What [start] does after it is recorded.
   Future<void> Function() onStart = () async {};
 
-  /// Every call to [setLit], [setRead] and [beginEarly], in order.
+  /// Every call to [setLit], [setRead], [saveNote] and [beginEarly], in order.
   final List<Object> saves = [];
 
   /// What those calls do after they are recorded.
@@ -113,6 +113,9 @@ class FakeJourneyRepository extends Fake implements JourneyRepository {
       _save((day: day, items: itemIds.join(' '), read: read));
 
   @override
+  Future<void> saveNote(int day, String text) => _save((day: day, note: text));
+
+  @override
   Future<void> beginEarly(int day) => _save((begun: day));
 
   Future<void> _save(Object call) {
@@ -129,6 +132,7 @@ JourneyProgress begun({
   Set<int> begunEarly = const {},
   Map<int, Set<String>> lit = const {},
   Map<int, Set<String>> read = const {},
+  Map<int, String> notes = const {},
 }) => JourneyProgress(
   startedOn: const AppDate(2027, 1, 1),
   firstDay: firstDay,
@@ -136,7 +140,7 @@ JourneyProgress begun({
   begunEarly: begunEarly,
   litTargets: lit,
   readItems: read,
-  notes: const {},
+  notes: notes,
 );
 
 /// The record of day [day], closed on [on] in January. Without a [copy], the

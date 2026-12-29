@@ -11,8 +11,8 @@ import 'package:diya/features/journey/presentation/widgets/open_day_view.dart';
 import 'package:diya/features/plan/domain/entities/plan.dart';
 import 'package:diya/shared/widgets/centred_page.dart';
 import 'package:diya/shared/widgets/content_width.dart';
-import 'package:diya/shared/widgets/diya_button.dart';
 import 'package:diya/shared/widgets/journey_row.dart';
+import 'package:diya/shared/widgets/unreadable_page.dart';
 import 'package:diya/shared/widgets/verse_view.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -41,7 +41,7 @@ class TodayPage extends StatelessWidget {
     return BlocBuilder<TodayCubit, TodayState>(
       builder: (context, state) => switch (state) {
         TodayLoading() => const Scaffold(),
-        TodayFailed() => _Unreadable(onRetry: cubit.retry),
+        TodayFailed() => UnreadablePage(onRetry: cubit.retry),
         TodayOpen(:final day) => Scaffold(
           body: SafeArea(
             child: OpenDayView(
@@ -64,31 +64,6 @@ class TodayPage extends StatelessWidget {
       },
     );
   }
-}
-
-class _Unreadable extends StatelessWidget {
-  const new({required this.onRetry});
-
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) => CentredPage(
-    children: [
-      ContentWidth(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Your progress could not be read. Nothing has been changed.',
-              style: context.text.body,
-            ),
-            const SizedBox(height: Space.xl),
-            DiyaButton(label: 'Try again', onPressed: onRetry),
-          ],
-        ),
-      ),
-    ],
-  );
 }
 
 /// A plain look at a closed day, until the resting screen is built.

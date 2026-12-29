@@ -7,6 +7,7 @@ Future<void> loadFonts() async {
   for (final (family, files) in [
     ('RozhaOne', ['RozhaOne-Regular']),
     ('Mukta', ['Mukta-Regular', 'Mukta-Medium']),
+    ('NotoNastaliqUrdu', ['NotoNastaliqUrdu']),
   ]) {
     final loader = FontLoader(family);
     for (final file in files) {

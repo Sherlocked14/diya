@@ -89,9 +89,12 @@ void main() {
     await beginOnDay8(tester);
     await launch(tester);
     for (final (link, page) in [
-      ('Open the day’s page', 'Day 8'),
+      ('Open the day’s page', 'Day 8. A sync engine you will reuse.'),
       ('Close the day', 'Close the day'),
-      ('Mirza Ghalib', 'Verse'),
+      (
+        'Mirza Ghalib',
+        '1797 to 1869. Famous now, in debt for most of his life.',
+      ),
     ]) {
       await tap(tester, link);
       expect(find.byType(TodayPage), findsNothing, reason: link);

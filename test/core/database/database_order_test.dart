@@ -35,4 +35,24 @@ void main() {
       await db.close();
     }
   });
+
+  test('a page opened right after a note is saved finds that note', () async {
+    final folder = Directory.systemTemp.createTempSync('diya_order');
+    addTearDown(() => folder.deleteSync(recursive: true));
+
+    for (var run = 0; run < 10; run++) {
+      final db = AppDatabase(
+        NativeDatabase.createInBackground(File('${folder.path}/$run.sqlite')),
+      );
+      final local = JourneyLocalDataSource(db);
+      await local.start(firstDay: 8, on: const AppDate(2027, 1, 5));
+
+      unawaited(local.setRead(8, {'a'}, read: true));
+      unawaited(local.saveNote(8, 'typed'));
+      final rows = await local.watch().first;
+
+      expect(rows!.notes.single.body, 'typed', reason: 'run $run');
+      await db.close();
+    }
+  });
 }

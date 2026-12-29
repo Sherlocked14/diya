@@ -10,6 +10,7 @@ import 'package:diya/shared/widgets/content_width.dart';
 import 'package:diya/shared/widgets/diya_link.dart';
 import 'package:diya/shared/widgets/journey_row.dart';
 import 'package:diya/shared/widgets/pressable.dart';
+import 'package:diya/shared/widgets/save_failed.dart';
 import 'package:diya/shared/widgets/sky_window.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -96,7 +97,7 @@ class OpenDayView extends StatelessWidget {
             ),
           ),
         ),
-        if (hasFailed) const _SaveFailed(),
+        if (hasFailed) const SaveFailed(),
       ],
     );
   }
@@ -155,30 +156,4 @@ class _VerseLine extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Stands below the scrolling part, so it is in sight from every lamp and
-/// moves none of them.
-class _SaveFailed extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) => ContentWidth(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Space.xl,
-        vertical: Space.s,
-      ),
-      child: SizedBox(
-        width: double.infinity,
-        child: Semantics(
-          liveRegion: true,
-          child: Text(
-            'That could not be saved. Try again.',
-            style: context.text.body,
-          ),
-        ),
-      ),
-    ),
-  );
 }
