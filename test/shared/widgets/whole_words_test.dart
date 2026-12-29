@@ -36,12 +36,12 @@ void main() {
   });
 
   testWidgets('shrinks until its longest word is whole', (tester) async {
-    expect(await sizeOf(tester, 'a ${'a' * 20}'), closeTo(10, 0.1));
+    expect(await sizeOf(tester, 'a ${'a' * 20}'), closeTo(10, 0.2));
   });
 
   testWidgets('measures at the size the reader chose', (tester) async {
     expect(await sizeOf(tester, 'a' * 8, textScale: 1.25), 25);
-    expect(await sizeOf(tester, 'a' * 10, textScale: 2), closeTo(20, 0.1));
+    expect(await sizeOf(tester, 'a' * 10, textScale: 2), closeTo(20, 0.2));
   });
 
   // The test font is no wider in bold. Kept last, because fonts stay loaded.
@@ -73,6 +73,24 @@ void main() {
       );
       expect(size(), lessThan(40));
       expect(needed(), lessThanOrEqualTo(width + 0.01));
+    });
+
+    testWidgets('a word that shrinks stays on one line', (tester) async {
+      // Letters are rounded one by one, so a word does not shrink evenly.
+      for (final word in ['everything?', 'Marketplace', 'Twenty-three']) {
+        for (var width = 100.0; width < 200; width += 0.7) {
+          await pumpDiya(
+            tester,
+            WholeWords(
+              word,
+              style: const TextStyle(fontFamily: 'RozhaOne', fontSize: 47),
+            ),
+            width: width,
+          );
+          final needed = drawn(tester).getMinIntrinsicWidth(double.infinity);
+          expect(needed, lessThanOrEqualTo(width), reason: '$word in $width');
+        }
+      }
     });
   });
 }

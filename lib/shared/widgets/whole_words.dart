@@ -9,6 +9,10 @@ class WholeWords extends StatelessWidget {
   final String text;
   final TextStyle style;
 
+  /// How much of the line a word may fill once it is smaller. Its letters are
+  /// rounded one by one, so aiming for the whole line could still cut it.
+  static const _room = 0.995;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -21,7 +25,7 @@ class WholeWords extends StatelessWidget {
       final scaled = MediaQuery.textScalerOf(context).scale(size);
       return Text(
         text,
-        style: style.copyWith(fontSize: scaled * width / longest),
+        style: style.copyWith(fontSize: scaled * width * _room / longest),
         textScaler: TextScaler.noScaling,
       );
     },
