@@ -1,4 +1,4 @@
-import 'package:diya/features/journey/presentation/number_word.dart';
+import 'package:diya/shared/wording/number_word.dart';
 
 /// Says how far the journey is behind the calendar, or ahead of it when
 /// [drift] is negative.

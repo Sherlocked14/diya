@@ -5,13 +5,14 @@ import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Scrolls the page until all of [child] is above the keyboard, while something
-/// in it has the focus. A text field itself only looks after the line with the
-/// cursor.
+/// in it has the focus, and again when it grows. A text field itself only looks
+/// after the line with the cursor.
 class AboveKeyboard extends StatefulWidget {
-  const new({required this.hasFailed, required this.child, super.key});
+  const new({required this.around, required this.child, super.key});
 
-  /// Whether the page shows that a save failed, which takes room from it.
-  final bool hasFailed;
+  /// What else on the page takes room from [child] or pushes it down. When this
+  /// changes, a child that is partly covered is brought back into sight.
+  final Object? around;
 
   final Widget child;
 
@@ -39,7 +40,7 @@ class _AboveKeyboardState extends State<AboveKeyboard>
   @override
   void didUpdateWidget(AboveKeyboard old) {
     super.didUpdateWidget(old);
-    if (widget.hasFailed && !old.hasFailed) _keepInSight(onlyIfPartly: true);
+    if (widget.around != old.around) _keepInSight(onlyIfPartly: true);
   }
 
   @override
@@ -78,6 +79,13 @@ class _AboveKeyboardState extends State<AboveKeyboard>
     canRequestFocus: false,
     skipTraversal: true,
     onFocusChange: _onFocusChange,
-    child: widget.child,
+    child: NotificationListener<SizeChangedLayoutNotification>(
+      onNotification: (_) {
+        _keepInSight(onlyIfPartly: true);
+        // Another of these may stand around this one.
+        return false;
+      },
+      child: SizeChangedLayoutNotifier(child: widget.child),
+    ),
   );
 }

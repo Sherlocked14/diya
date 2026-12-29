@@ -5,7 +5,6 @@ import 'package:diya/core/theme/theme_context.dart';
 import 'package:diya/features/journey/domain/usecases/close_day.dart';
 import 'package:diya/features/journey/presentation/cubits/close_day_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/close_day_state.dart';
-import 'package:diya/features/journey/presentation/number_word.dart';
 import 'package:diya/features/journey/presentation/widgets/closing_line_field.dart';
 import 'package:diya/shared/widgets/above_keyboard.dart';
 import 'package:diya/shared/widgets/content_width.dart';
@@ -16,6 +15,7 @@ import 'package:diya/shared/widgets/page_section.dart';
 import 'package:diya/shared/widgets/save_failed.dart';
 import 'package:diya/shared/widgets/unreadable_page.dart';
 import 'package:diya/shared/widgets/whole_words.dart';
+import 'package:diya/shared/wording/number_word.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -104,7 +104,7 @@ class _Closing extends StatelessWidget {
                         ]),
                         PageSection(_lineTitle, [
                           AboveKeyboard(
-                            hasFailed: hasFailed,
+                            around: hasFailed,
                             child: Column(
                               children: [
                                 ClosingLineField(

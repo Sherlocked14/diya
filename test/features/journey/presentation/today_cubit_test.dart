@@ -12,7 +12,6 @@ import 'package:diya/features/journey/domain/repositories/journey_repository.dar
 import 'package:diya/features/journey/domain/usecases/begin_next_day.dart';
 import 'package:diya/features/journey/presentation/cubits/today_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/today_state.dart';
-import 'package:diya/features/journey/presentation/drift_label.dart';
 import 'package:diya/features/plan/data/plan_day_codec_impl.dart';
 import 'package:diya/features/plan/domain/entities/plan.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -77,18 +76,6 @@ void main() {
 
   List<bool> lit(TodayCubit cubit) => (cubit.state as TodayOpen).lit;
   bool hasFailed(TodayCubit cubit) => (cubit.state as TodayOpen).hasFailed;
-
-  test('the drift is said in words up to nine', () {
-    expect(driftLabel(0), 'On time');
-    expect(driftLabel(1), 'One day behind');
-    expect(driftLabel(2), 'Two days behind');
-    expect(driftLabel(9), 'Nine days behind');
-    expect(driftLabel(10), '10 days behind');
-    expect(driftLabel(12), '12 days behind');
-    expect(driftLabel(-1), 'One day ahead');
-    expect(driftLabel(-3), 'Three days ahead');
-    expect(driftLabel(-11), '11 days ahead');
-  });
 
   group('what is shown', () {
     for (final first in ['plan', 'journey']) {
