@@ -2,14 +2,18 @@ import 'dart:async';
 
 import 'package:diya/app/injection.dart';
 import 'package:diya/app/router/app_router.dart';
+import 'package:diya/app/router/restore_scope.dart';
 import 'package:diya/app/startup/plan_refresher.dart';
 import 'package:diya/app/startup/startup_cubit.dart';
 import 'package:diya/app/startup/startup_failed_page.dart';
 import 'package:diya/app/startup/startup_state.dart';
 import 'package:diya/app/still_page_transitions.dart';
+import 'package:diya/core/result/result.dart';
 import 'package:diya/core/theme/app_theme.dart';
 import 'package:diya/core/time/moment_cubit.dart';
 import 'package:diya/core/time/prahar.dart';
+import 'package:diya/features/record/domain/entities/backup.dart';
+import 'package:diya/features/record/domain/repositories/backup_repository.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -28,6 +32,8 @@ class _DiyaAppState extends State<DiyaApp> {
   GoRouter? _router;
   PlanRefresher? _planRefresher;
   bool _isHoldingFirstFrame = true;
+  bool _isRestoring = false;
+  String? _restoreFailure;
 
   @override
   void initState() {
@@ -59,11 +65,52 @@ class _DiyaAppState extends State<DiyaApp> {
     setState(() => _startup = _start(isRetry: true));
   }
 
+  /// Puts [backup] in place of everything, and opens the app anew.
+  ///
+  /// Whatever could still show or save something from before goes first: the
+  /// pages, which send their last changes as they close, then the database and
+  /// every object that uses it.
+  Future<void> _restore(Backup backup) async {
+    if (_isRestoring) return;
+    setState(() => _isRestoring = true);
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    _planRefresher?.dispose();
+    _planRefresher = null;
+    _router?.dispose();
+    _router = null;
+    unawaited(_startup.close());
+
+    _restoreFailure = await _replaceEverything(backup);
+    if (!mounted) return;
+    setState(() {
+      _startup = _start();
+      _isRestoring = false;
+    });
+  }
+
+  /// Returns why it failed, or null.
+  Future<String?> _replaceEverything(Backup backup) async {
+    try {
+      await retireDependencies();
+    } on Object {
+      return 'The backup could not be restored. Nothing has changed.';
+    }
+    return switch (await getIt<BackupRepository>().restore(backup)) {
+      Ok() => null,
+      Err(:final message) => message,
+    };
+  }
+
   void _onStartup(StartupState state) {
     if (!mounted) return;
     setState(() {
       if (state case StartupReady(:final hasBegun, :final totalDays)) {
-        _router = createRouter(hasBegun: hasBegun, totalDays: totalDays);
+        _router = createRouter(
+          hasBegun: hasBegun,
+          totalDays: totalDays,
+          startsOnRecord: _restoreFailure != null,
+        );
       }
     });
     // By the next frame the page has been built once. Today still has to read
@@ -91,7 +138,15 @@ class _DiyaAppState extends State<DiyaApp> {
   @override
   Widget build(BuildContext context) => BlocProvider(
     create: (_) => MomentCubit(),
-    child: _DiyaView(state: _startup.state, router: _router, onRetry: _retry),
+    child: RestoreScope(
+      onRestore: _restore,
+      failure: _restoreFailure,
+      child: _DiyaView(
+        state: _isRestoring ? const StartupLoading() : _startup.state,
+        router: _router,
+        onRetry: _retry,
+      ),
+    ),
   );
 }
 
@@ -131,7 +186,14 @@ class _DiyaView extends StatelessWidget {
     return AnnotatedRegion(
       value: _systemBars,
       child: switch (state) {
-        StartupLoading() => const SizedBox.shrink(),
+        // Only the wall. When the app starts, not even that is drawn.
+        StartupLoading() => MaterialApp(
+          title: _title,
+          debugShowCheckedModeBanner: false,
+          theme: theme,
+          themeAnimationDuration: themeChange,
+          home: const Scaffold(),
+        ),
         StartupFailed(:final isRetrying) => MaterialApp(
           title: _title,
           debugShowCheckedModeBanner: false,

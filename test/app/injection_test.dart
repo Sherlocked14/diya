@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:diya/app/injection.dart';
@@ -8,6 +9,8 @@ import 'package:diya/features/plan/domain/plan_day_codec.dart';
 import 'package:diya/features/plan/domain/repositories/plan_repository.dart';
 import 'package:diya/features/record/domain/repositories/backup_exchange.dart';
 import 'package:diya/features/record/domain/repositories/backup_repository.dart';
+import 'package:drift/drift.dart' hide isNull;
+import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -64,4 +67,51 @@ void main() {
       ['${phone.path}/getApplicationSupportDirectory/plan.json'],
     );
   });
+
+  test('retiring waits for what is being saved, and for the database to '
+      'close', () async {
+    final slow = _SlowDatabase();
+    await getIt.reset();
+    await configureOffline(
+      openDatabase: () => NativeDatabase.memory().interceptWith(slow),
+    );
+    final journey = getIt<JourneyRepository>();
+    await journey.watch().first;
+    var isSaved = false;
+    var isRetired = false;
+    final saved = journey.saveNote(5, 'Last').then((_) => isSaved = true);
+    final retired = retireDependencies().then((_) => isRetired = true);
+    await pumpEventQueue();
+    expect((isSaved, isRetired), (false, false));
+    slow.save.complete();
+    await pumpEventQueue();
+    expect((isSaved, isRetired), (true, false));
+    slow.closing.complete();
+    await Future.wait([saved, retired]);
+
+    expect(getIt<JourneyRepository>(), isNot(same(journey)));
+    await expectLater(journey.saveNote(5, 'Too late'), throwsStateError);
+  });
+}
+
+/// Saves and closes only when the test lets it.
+class _SlowDatabase extends QueryInterceptor {
+  final save = Completer<void>();
+  final closing = Completer<void>();
+
+  @override
+  Future<int> runInsert(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) async {
+    await save.future;
+    return await super.runInsert(executor, statement, args);
+  }
+
+  @override
+  Future<void> close(QueryExecutor inner) async {
+    await closing.future;
+    await super.close(inner);
+  }
 }

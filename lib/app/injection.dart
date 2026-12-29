@@ -82,6 +82,23 @@ Future<void> configureDependencies({
 /// one that failed. The old database is left to close in its own time.
 void renewDependencies() => unawaited(getIt.resetLazySingletons());
 
+/// Forgets every object like [renewDependencies], but first lets what is being
+/// saved finish and closes the database. Nothing from before can write after
+/// that. Throws if saving does not end.
+Future<void> retireDependencies() async {
+  try {
+    await _finish(getIt()).timeout(const Duration(seconds: 10));
+  } finally {
+    renewDependencies();
+  }
+}
+
+Future<void> _finish(AppDatabase db) async {
+  // The database answers in turn, so what was sent before this is done.
+  await db.customSelect('SELECT 1').get();
+  await db.close();
+}
+
 Future<void> _close(AppDatabase db) async {
   try {
     await db.close();

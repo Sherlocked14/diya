@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:clock/clock.dart';
 import 'package:diya/core/database/app_database.dart';
+import 'package:diya/core/result/result.dart';
 import 'package:diya/core/time/app_date.dart';
 import 'package:diya/features/goals/data/datasources/goals_local_data_source.dart';
 import 'package:diya/features/goals/data/repositories/goals_repository_impl.dart';
@@ -14,7 +15,9 @@ import 'package:diya/features/journey/domain/usecases/close_day.dart';
 import 'package:diya/features/journey/domain/usecases/reopen_day.dart';
 import 'package:diya/features/journey/domain/usecases/start_journey.dart';
 import 'package:diya/features/plan/data/plan_day_codec_impl.dart';
+import 'package:diya/features/record/domain/entities/backup.dart';
 import 'package:diya/features/record/domain/repositories/backup_exchange.dart';
+import 'package:diya/features/record/domain/repositories/backup_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_repositories.dart';
@@ -169,3 +172,38 @@ class FakeBackupExchange extends Fake implements BackupExchange {
   @override
   Future<void> removePicked() async => cleanUps++;
 }
+
+/// Backups whose outcome the test decides.
+class FakeBackupRepository extends Fake implements BackupRepository {
+  int exports = 0;
+
+  /// What [export] gives.
+  Future<Result<File>> Function() onExport = () async =>
+      Ok(File('/cache/backup/diya-backup-2027-01-06.json'));
+
+  /// The files that were looked into.
+  final List<File> checks = [];
+
+  /// What [check] gives.
+  Future<Result<Backup>> Function() onCheck = () async => Ok(backupOf());
+
+  @override
+  Future<Result<File>> export() {
+    exports++;
+    return onExport();
+  }
+
+  @override
+  Future<Result<Backup>> check(File file) {
+    checks.add(file);
+    return onCheck();
+  }
+}
+
+/// A backup made on 10 January 2027, with nothing in it to restore.
+Backup backupOf({int daysClosed = 2, int hours = 17}) => Backup(
+  madeOn: const AppDate(2027, 1, 10),
+  daysClosed: daysClosed,
+  hours: hours,
+  tables: const {},
+);
