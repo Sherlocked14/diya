@@ -204,6 +204,7 @@ class GoalsCubit extends Cubit<GoalsState> {
         today: today,
         removed: _removal?.id,
         hasFailed: _hasSaveFailed || _hasRemovalFailed,
+        failures: _failures,
       ),
     );
   }

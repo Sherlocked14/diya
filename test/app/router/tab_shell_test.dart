@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/fonts.dart';
+import '../../helpers/haptics.dart';
 import '../../helpers/screen.dart';
 
 const _tabs = ['Today', 'Plan', 'Goals', 'Record'];
@@ -71,6 +72,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('First page of Plan'), findsOneWidget);
     expect(find.text('More of Plan'), findsNothing);
+  });
+
+  testWidgets('changing tab ticks, staying does not', (tester) async {
+    final felt = recordHaptics(tester);
+    await open(tester);
+    await tester.tap(find.text('Today'));
+    await tester.pumpAndSettle();
+    expect(felt, isEmpty);
+    await tester.tap(find.text('Goals'));
+    await tester.pumpAndSettle();
+    expect(felt, [tick]);
   });
 
   testWidgets('each tab is announced as selected or not', (tester) async {

@@ -33,10 +33,11 @@ class DayCubit extends Cubit<DayState> {
   JourneyProgress? _progress;
   bool _isReopening = false;
   bool _hasReopenFailed = false;
+  int _failures = 0;
 
   late final _wishes = ToggleWishes<String>(
     onSettled: _show,
-    onError: addError,
+    onError: _onSaveFailed,
   );
 
   /// Made from the first progress, so nothing typed can replace a note that has
@@ -83,6 +84,8 @@ class DayCubit extends Cubit<DayState> {
     if (isNoteSafe && await _reopenDay(number) is Ok) return true;
     _isReopening = false;
     _hasReopenFailed = isNoteSafe;
+    // A note that is not safe was counted when it failed.
+    if (isNoteSafe) _failures++;
     _show();
     return false;
   }
@@ -94,6 +97,11 @@ class DayCubit extends Cubit<DayState> {
     final hadFailed = _hasReopenFailed;
     await save();
     if (hadFailed) _hasReopenFailed = false;
+  }
+
+  void _onSaveFailed(Object error, StackTrace stackTrace) {
+    _failures++;
+    addError(error, stackTrace);
   }
 
   void _listen() {
@@ -112,7 +120,7 @@ class DayCubit extends Cubit<DayState> {
       saved: progress.notes[number] ?? '',
       save: (text) => _save(() => _journey.saveNote(number, text)),
       onSettled: _show,
-      onError: addError,
+      onError: _onSaveFailed,
     );
     _wishes.forgetSaved();
     _show();
@@ -151,6 +159,7 @@ class DayCubit extends Cubit<DayState> {
           // Nothing is said about an item that a new plan has taken away.
           day.reading.any((item) => item.id == _wishes.failed) ||
           (_note?.hasFailed ?? false),
+      failures: _failures,
     );
   }
 

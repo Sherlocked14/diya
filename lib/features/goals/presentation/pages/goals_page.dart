@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:diya/core/theme/space.dart';
 import 'package:diya/core/theme/theme_context.dart';
 import 'package:diya/features/goals/presentation/cubits/goals_cubit.dart';
@@ -7,11 +5,11 @@ import 'package:diya/features/goals/presentation/cubits/goals_state.dart';
 import 'package:diya/features/goals/presentation/widgets/goal_form.dart';
 import 'package:diya/features/goals/presentation/widgets/goal_removed.dart';
 import 'package:diya/features/goals/presentation/widgets/goal_tile.dart';
+import 'package:diya/shared/haptics.dart';
 import 'package:diya/shared/widgets/content_width.dart';
 import 'package:diya/shared/widgets/save_failed.dart';
 import 'package:diya/shared/widgets/unreadable_page.dart';
 import 'package:diya/shared/widgets/whole_words.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -49,13 +47,13 @@ class _GoalsState extends State<_Goals> {
 
   void _toggle(int id) {
     if (!widget.cubit.toggle(id, on: widget.state.today)) return;
-    unawaited(HapticFeedback.lightImpact());
+    Haptics.light();
   }
 
   void _remove(int id) {
     final hasScreenReader = MediaQuery.accessibleNavigationOf(context);
     if (!widget.cubit.remove(id, hasScreenReader: hasScreenReader)) return;
-    unawaited(HapticFeedback.lightImpact());
+    Haptics.light();
   }
 
   @override
@@ -120,6 +118,7 @@ class _GoalsState extends State<_Goals> {
             child: _Messages(
               removed: removed,
               hasFailed: hasFailed,
+              failures: widget.state.failures,
               keepsRoom: _isTyping,
               onUndo: widget.cubit.undoRemoval,
             ),
@@ -135,6 +134,7 @@ class _Messages extends StatelessWidget {
   const new({
     required this.removed,
     required this.hasFailed,
+    required this.failures,
     required this.keepsRoom,
     required this.onUndo,
   });
@@ -143,6 +143,9 @@ class _Messages extends StatelessWidget {
   final int? removed;
 
   final bool hasFailed;
+
+  /// How many times saving has failed so far.
+  final int failures;
 
   /// Whether the line for Undo has its place even when it is not there. While
   /// typing it must neither move the field nor cover it.
@@ -156,7 +159,7 @@ class _Messages extends StatelessWidget {
     reverse: true,
     child: Column(
       children: [
-        if (hasFailed) const SaveFailed(),
+        if (hasFailed) SaveFailed(failures: failures),
         if (removed != null || keepsRoom)
           Visibility(
             visible: removed != null,

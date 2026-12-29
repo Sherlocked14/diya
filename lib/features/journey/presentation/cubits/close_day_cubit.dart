@@ -40,6 +40,7 @@ class CloseDayCubit extends Cubit<CloseDayState> {
 
   bool _isSaving = false;
   bool _hasFailed = false;
+  int _failures = 0;
 
   /// Reads everything again, if it could not be read at first.
   void retry() {
@@ -54,11 +55,12 @@ class CloseDayCubit extends Cubit<CloseDayState> {
 
   void lineChanged(String text) => _change(line: text);
 
-  /// Closes the day, unless that is already happening.
-  Future<void> confirm() async {
+  /// Closes the day unless that is already happening, and returns whether it is
+  /// saved.
+  Future<bool> confirm() async {
     final day = _day;
     final state = this.state;
-    if (day == null || state is! CloseDayReady || _isSaving) return;
+    if (day == null || state is! CloseDayReady || _isSaving) return false;
     _isSaving = true;
     _hasFailed = false;
     _show();
@@ -69,14 +71,17 @@ class CloseDayCubit extends Cubit<CloseDayState> {
     );
     // Even if the page has been left in the meantime.
     if (result is Ok) _drafts.forget(day);
-    if (isClosed) return;
+    if (isClosed) return result is Ok;
     switch (result) {
       case Ok():
         emit(const CloseDayOver());
+        return true;
       case Err():
         _isSaving = false;
         _hasFailed = true;
+        _failures++;
         _show();
+        return false;
     }
   }
 
@@ -143,6 +148,7 @@ class CloseDayCubit extends Cubit<CloseDayState> {
       line: draft?.line ?? log?.line ?? '',
       isSaving: _isSaving,
       hasFailed: _hasFailed,
+      failures: _failures,
     );
   }
 

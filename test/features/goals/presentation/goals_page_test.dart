@@ -12,13 +12,13 @@ import 'package:diya/features/goals/presentation/pages/goals_page.dart';
 import 'package:diya/shared/widgets/diya_button.dart';
 import 'package:diya/shared/widgets/diya_field.dart';
 import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fake_goals_repository.dart';
 import '../../../helpers/fonts.dart';
+import '../../../helpers/haptics.dart';
 import '../../../helpers/reading.dart';
 import '../../../helpers/screen.dart';
 
@@ -46,22 +46,13 @@ void main() {
   setUp(() {
     goals = FakeGoalsRepository()..deliver(three);
     now = DateTime(2027, 1, 1, 10);
-    haptics = [];
   });
 
   Future<void> atNow(Future<void> Function() run) =>
       withClock(Clock(() => now), run);
 
   Future<void> open(WidgetTester tester) => atNow(() async {
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'HapticFeedback.vibrate') {
-          haptics.add(call.arguments);
-        }
-        return null;
-      },
-    );
+    haptics = recordHaptics(tester);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(
       MaterialApp(
@@ -161,10 +152,32 @@ void main() {
     });
   });
 
+  testWidgets('choosing another repeat ticks, the same one does not', (
+    tester,
+  ) async {
+    await open(tester);
+    await tap(tester, find.text('Every day'));
+    expect(haptics, isEmpty);
+    await tap(tester, find.text('Just once'));
+    expect(haptics, [tick]);
+  });
+
+  testWidgets('each failure is felt', (tester) async {
+    await open(tester);
+    goals.onSave = () async => throw Exception('disk full');
+    await tap(tester, row('Water'));
+    await add(tester, 'Swim');
+    expect(haptics, [light, refused, refused]);
+    await hold(tester, row('One hour'));
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump();
+    expect(haptics.skip(3), [light, refused]);
+  });
+
   testWidgets('ticking is felt, unticking is not', (tester) async {
     await open(tester);
     await tap(tester, row('Water'));
-    expect(haptics, ['HapticFeedbackType.lightImpact']);
+    expect(haptics, [light]);
     await tap(tester, row('One hour'));
     expect(haptics, hasLength(1));
     // Only the saved values are shown.
@@ -319,11 +332,12 @@ void main() {
       await open(tester);
       await hold(tester, row('One hour'));
       expect(row('One hour'), findsNothing);
-      expect(haptics, ['HapticFeedbackType.lightImpact']);
+      expect(haptics, [light]);
       expect(find.text('Goal removed.').hitTestable(), findsOneWidget);
       await tester.pump(const Duration(seconds: 3));
       await tap(tester, find.text('Undo'));
       expect(find.text('Goal removed.').hitTestable(), findsNothing);
+      expect(haptics, hasLength(1));
       expectTicked(tester, 'One hour', isOn: true);
       final tops = [
         for (final goal in three) tester.getTopLeft(row(goal.text)).dy,

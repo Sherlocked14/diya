@@ -25,14 +25,16 @@ class StartCubit extends Cubit<StartState> {
   int _day = 1;
   bool _isSaving = false;
   bool _hasFailed = false;
+  int _failures = 0;
 
   void earlier() => _choose(_day - 1);
 
   void later() => _choose(_day + 1);
 
-  /// Saves the chosen day, unless that is already happening.
-  Future<void> begin() async {
-    if (_isSaving) return;
+  /// Saves the chosen day unless that is already happening, and returns whether
+  /// that worked.
+  Future<bool> begin() async {
+    if (_isSaving) return false;
     _isSaving = true;
     _hasFailed = false;
     _show();
@@ -42,12 +44,14 @@ class StartCubit extends Cubit<StartState> {
     final result = await _startJourney(_day);
     // An old try that fails late says nothing about the one after it.
     if (result is Err && thisTry == _tries) _allowAnother();
+    return result is Ok;
   }
 
   void _allowAnother() {
     _limit?.cancel();
     _isSaving = false;
     _hasFailed = true;
+    _failures++;
     _show();
   }
 
@@ -67,6 +71,7 @@ class StartCubit extends Cubit<StartState> {
         lastDay: plan.days.length,
         isSaving: _isSaving,
         hasFailed: _hasFailed,
+        failures: _failures,
       ),
     );
   }

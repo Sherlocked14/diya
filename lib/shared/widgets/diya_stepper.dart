@@ -1,5 +1,6 @@
 import 'package:diya/core/theme/space.dart';
 import 'package:diya/core/theme/theme_context.dart';
+import 'package:diya/shared/haptics.dart';
 import 'package:diya/shared/widgets/pressable.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -57,7 +58,13 @@ class _StepButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Pressable(
-    onPressed: onPressed,
+    onPressed: switch (onPressed) {
+      null => null,
+      final step => () {
+        Haptics.tick();
+        step();
+      },
+    },
     radius: Pressable.minSize / 2,
     child: DecoratedBox(
       decoration: BoxDecoration(

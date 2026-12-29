@@ -35,10 +35,11 @@ class TodayCubit extends Cubit<TodayState> {
   JourneyProgress? _progress;
   bool _isBeginning = false;
   bool _hasBeginFailed = false;
+  int _failures = 0;
 
   late final _wishes = ToggleWishes<_LampKey>(
     onSettled: _show,
-    onError: addError,
+    onError: _onSaveFailed,
   );
 
   /// Reads everything again, if it could not be read at first.
@@ -62,6 +63,18 @@ class TodayCubit extends Cubit<TodayState> {
     );
   }
 
+  /// Whether every target of the open day is lit, going by what the owner last
+  /// asked of each.
+  bool get isEachTargetLit => switch (state) {
+    TodayOpen(:final day) => day.targets.every(
+      (target) => _wishes.wished((
+        day: day.number,
+        target: target.id,
+      ), saved: _isLit(target, day)),
+    ),
+    _ => false,
+  };
+
   /// Opens the next day before its morning, while the last one rests.
   Future<void> beginNext() async {
     if (state is! TodayResting || _isBeginning) return;
@@ -72,7 +85,10 @@ class TodayCubit extends Cubit<TodayState> {
     _isBeginning = false;
     _hasBeginFailed = result is Err && state is TodayResting;
     // After a success the button waits for the news, which replaces it.
-    if (_hasBeginFailed) return _show();
+    if (_hasBeginFailed) {
+      _failures++;
+      return _show();
+    }
     // The morning may have come since the clock was last looked at.
     _moment.refresh();
   }
@@ -96,6 +112,11 @@ class TodayCubit extends Cubit<TodayState> {
   void _keepLast(Object error, StackTrace stackTrace) {
     addError(error, stackTrace);
     if (state is TodayLoading) emit(const TodayFailed());
+  }
+
+  void _onSaveFailed(Object error, StackTrace stackTrace) {
+    _failures++;
+    addError(error, stackTrace);
   }
 
   Future<void> _save(PlanDay day, PlanTarget target, {required bool isLit}) {
@@ -140,6 +161,7 @@ class TodayCubit extends Cubit<TodayState> {
         nextTitle: plan.day(status.position + 1).title,
         isBeginning: _isBeginning,
         hasFailed: _hasBeginFailed,
+        failures: _failures,
       );
     }
     return TodayOpen(
@@ -150,6 +172,7 @@ class TodayCubit extends Cubit<TodayState> {
       hasFailed: planned.targets.any(
         (target) => _wishes.failed == (day: planned.number, target: target.id),
       ),
+      failures: _failures,
     );
   }
 

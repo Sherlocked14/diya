@@ -6,6 +6,7 @@ import 'package:diya/features/journey/domain/usecases/close_day.dart';
 import 'package:diya/features/journey/presentation/cubits/close_day_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/close_day_state.dart';
 import 'package:diya/features/journey/presentation/widgets/closing_line_field.dart';
+import 'package:diya/shared/haptics.dart';
 import 'package:diya/shared/widgets/above_keyboard.dart';
 import 'package:diya/shared/widgets/content_width.dart';
 import 'package:diya/shared/widgets/diya_button.dart';
@@ -118,7 +119,7 @@ class _Closing extends StatelessWidget {
                                   label: 'Close the day',
                                   onPressed: isSaving
                                       ? null
-                                      : () => unawaited(cubit.confirm()),
+                                      : () => unawaited(_close()),
                                 ),
                               ],
                             ),
@@ -130,11 +131,15 @@ class _Closing extends StatelessWidget {
                 ),
               ),
             ),
-            if (hasFailed) const SaveFailed(),
+            if (hasFailed) SaveFailed(failures: state.failures),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _close() async {
+    if (await cubit.confirm()) Haptics.finished();
   }
 
   static String _lampsLeft(int unlit) {

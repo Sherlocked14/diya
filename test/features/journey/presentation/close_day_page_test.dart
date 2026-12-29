@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fake_repositories.dart';
 import '../../../helpers/fonts.dart';
+import '../../../helpers/haptics.dart';
 import '../../../helpers/plan_days.dart';
 import '../../../helpers/reading.dart';
 import '../../../helpers/screen.dart';
@@ -164,6 +165,13 @@ void main() {
   });
 
   group('the hours', () {
+    testWidgets('each hour ticks, until there are no more', (tester) async {
+      final felt = recordHaptics(tester);
+      await open(tester);
+      await tap(tester, labelled('More hours'), times: 9);
+      expect(felt, List.filled(8, tick));
+    });
+
     testWidgets('hours stay between 0 and 16', (tester) async {
       await open(tester);
       final fewer = labelled('Fewer hours');
@@ -544,11 +552,38 @@ void main() {
       expect(journey.saves, List.filled(2, saved(hours: 6, line: 'kept')));
     });
 
+    testWidgets('feels finished once it is saved, not at the tap', (
+      tester,
+    ) async {
+      final felt = recordHaptics(tester);
+      final saving = Completer<void>();
+      journey.onSave = () => saving.future;
+      await open(tester);
+      await tap(tester, closeButton);
+      expect(felt, isEmpty);
+      // The news can come before the answer.
+      await deliver(tester, day8Closed);
+      expect(felt, isEmpty);
+      saving.complete();
+      await tester.pumpAndSettle();
+      expect(felt, [finished]);
+    });
+
+    testWidgets('each failure is felt', (tester) async {
+      final felt = recordHaptics(tester);
+      journey.onSave = () async => throw Exception('disk full');
+      await open(tester);
+      await tap(tester, closeButton, times: 2);
+      expect(felt, [refused, refused]);
+    });
+
     testWidgets('elsewhere sends the page back, once', (tester) async {
+      final felt = recordHaptics(tester);
       await open(tester);
       await deliver(tester, day8Closed);
       expect(find.byType(CloseDayPage), findsNothing);
       expect(find.text('home'), findsOneWidget);
+      expect(felt, isEmpty);
     });
 
     testWidgets('news before the answer sends the page back once', (
