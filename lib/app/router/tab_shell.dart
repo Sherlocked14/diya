@@ -1,5 +1,6 @@
 import 'package:diya/core/theme/space.dart';
 import 'package:diya/core/theme/theme_context.dart';
+import 'package:diya/shared/haptics.dart';
 import 'package:diya/shared/widgets/diya_option.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,6 +49,9 @@ class TabShell extends StatelessWidget {
     ),
   );
 
-  void _open(int i) =>
-      _shell.goBranch(i, initialLocation: i == _shell.currentIndex);
+  void _open(int i) {
+    final isCurrent = i == _shell.currentIndex;
+    if (!isCurrent) Haptics.tick();
+    _shell.goBranch(i, initialLocation: isCurrent);
+  }
 }

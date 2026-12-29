@@ -16,13 +16,13 @@ import 'package:diya/shared/widgets/journey_row.dart';
 import 'package:diya/shared/widgets/sky_window.dart';
 import 'package:diya/shared/widgets/verse_view.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fake_repositories.dart';
 import '../../../helpers/fonts.dart';
+import '../../../helpers/haptics.dart';
 import '../../../helpers/plan_days.dart';
 import '../../../helpers/pump_diya.dart';
 import '../../../helpers/reading.dart';
@@ -84,20 +84,6 @@ void main() {
     await tester.tap(finder);
     await tester.pump();
     await tester.pump();
-  }
-
-  /// The haptic taps that the phone was asked for.
-  List<Object?> haptics(WidgetTester tester) {
-    final calls = <Object?>[];
-    final messenger = tester.binding.defaultBinaryMessenger
-      ..setMockMethodCallHandler(SystemChannels.platform, (call) async {
-        if (call.method == 'HapticFeedback.vibrate') calls.add(call.arguments);
-        return null;
-      });
-    addTearDown(
-      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
-    );
-    return calls;
   }
 
   Color? colorOf(WidgetTester tester, String text) =>
@@ -239,10 +225,10 @@ void main() {
     testWidgets('gives a light haptic tap only when the owner lights it', (
       tester,
     ) async {
-      final taps = haptics(tester);
+      final taps = recordHaptics(tester);
       await open(tester, begun(firstDay: 8));
       await tap(tester, find.text('Build SyncKit'));
-      expect(taps, ['HapticFeedbackType.lightImpact']);
+      expect(taps, [light]);
       await tap(tester, find.text('Build SyncKit'));
       expect(taps, hasLength(1));
       journey.deliver(
@@ -260,6 +246,55 @@ void main() {
       await tap(tester, find.text('Read'));
       expect(taps, hasLength(2));
     });
+  });
+
+  group('the last lamp', () {
+    const others = {'d08-practise', 'd08-build', 'd08-answer', 'd08-push'};
+
+    testWidgets('feels finished, and not light as well', (tester) async {
+      final felt = recordHaptics(tester);
+      await open(tester, begun(firstDay: 8, lit: {8: others}));
+      await tap(tester, find.text('Read'));
+      expect(felt, [finished]);
+      await tap(tester, find.text('Read'));
+      expect(felt, hasLength(1));
+    });
+
+    testWidgets('counts the taps that are still being saved', (tester) async {
+      final felt = recordHaptics(tester);
+      journey.onSave = () => Completer<void>().future;
+      await open(
+        tester,
+        begun(
+          firstDay: 8,
+          lit: {
+            8: others.difference({'d08-push'}),
+          },
+        ),
+      );
+      await tap(tester, find.text('Read'));
+      await tap(tester, find.text('Push to GitHub'));
+      expect(felt, [light, finished]);
+      // Out again, and then it is not the last one that is lit.
+      await tap(tester, find.text('Read'));
+      await tap(tester, find.text('Build SyncKit'));
+      await tap(tester, find.text('Build SyncKit'));
+      expect(felt, [light, finished, light]);
+    });
+  });
+
+  testWidgets('each failed save is felt, also when the message stays', (
+    tester,
+  ) async {
+    final felt = recordHaptics(tester);
+    journey.onSave = () async => throw Exception('disk full');
+    await open(tester, begun(firstDay: 8));
+    await tap(tester, find.text('Read'));
+    expect(felt, [light, refused]);
+    await tap(tester, find.text('Read'));
+    expect(felt, [light, refused, light, refused]);
+    await tester.pump(const Duration(minutes: 1));
+    expect(felt, hasLength(4));
   });
 
   testWidgets('a failed save is told until one works', (tester) async {
@@ -304,6 +339,7 @@ void main() {
     });
 
     testWidgets('the window follows the hour', (tester) async {
+      final felt = recordHaptics(tester);
       now = DateTime(2027, 1, 1, 11, 59);
       await open(tester, begun(firstDay: 8));
       expect(find.text(Prahar.todi.caption), findsOneWidget);
@@ -312,6 +348,7 @@ void main() {
       await tester.pump();
       expect(find.text(Prahar.sarang.caption), findsOneWidget);
       await tester.pumpAndSettle();
+      expect(felt, isEmpty);
     });
   });
 
@@ -393,6 +430,7 @@ void main() {
     });
 
     testWidgets('says when beginning fails, and stays', (tester) async {
+      final felt = recordHaptics(tester);
       setScreen(tester, const Size(360, 640));
       journey.onSave = () async => throw Exception('disk full');
       await open(tester, resting);
@@ -403,6 +441,7 @@ void main() {
         isSemantics(label: _failure, isLiveRegion: true),
       );
       expect(find.text(_failure).hitTestable(), findsOneWidget);
+      expect(felt, [refused]);
       expect(find.text('SyncKit is closed.'), findsOneWidget);
       expect(isEnabled(tester), isTrue);
 

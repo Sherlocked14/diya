@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fake_repositories.dart';
 import '../../../helpers/fonts.dart';
+import '../../../helpers/haptics.dart';
 import '../../../helpers/screen.dart';
 
 final Finder _heading = find.textContaining('Which day');
@@ -103,6 +104,31 @@ void main() {
       tester.getSemantics(find.text('2')),
       isSemantics(label: 'Day 2', isLiveRegion: true),
     );
+  });
+
+  testWidgets('beginning feels finished once it is saved', (tester) async {
+    final felt = recordHaptics(tester);
+    final saving = Completer<void>();
+    journey.onStart = () => saving.future;
+    await open(tester);
+    await press(tester, 'Later day');
+    expect(felt, [tick]);
+    await press(tester, 'Begin');
+    expect(felt, [tick]);
+    saving.complete();
+    await tester.pump();
+    expect(felt, [tick, finished]);
+  });
+
+  testWidgets('each failure to begin is felt', (tester) async {
+    final felt = recordHaptics(tester);
+    journey.onStart = () async => throw Exception('disk full');
+    await open(tester);
+    await press(tester, 'Begin');
+    await tester.pump();
+    await press(tester, 'Begin');
+    await tester.pump();
+    expect(felt, [refused, refused]);
   });
 
   testWidgets('a double tap starts once', (tester) async {

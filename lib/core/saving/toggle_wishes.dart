@@ -19,6 +19,9 @@ class ToggleWishes<K extends Object> {
   /// The switch whose last save failed, until a later one works.
   K? get failed => _failed;
 
+  /// The last wish for [key], or [saved] when there is none.
+  bool wished(K key, {required bool saved}) => _wishes[key]?.isOn ?? saved;
+
   /// Flips the last wish for [key], or what [isOn] says is saved when there is
   /// none. Starts to [save] it, and returns whether that turns it on.
   bool flip(

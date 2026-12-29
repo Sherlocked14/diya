@@ -11,6 +11,18 @@ void main() {
     test('features use only the domain of other features', () {
       expect(crossFeatureImports(), isEmpty);
     });
+
+    test('vibrates only through the four feelings', () {
+      final elsewhere = [
+        for (final file in Directory('lib').listSync(recursive: true))
+          if (file is File &&
+              file.path.endsWith('.dart') &&
+              file.path != 'lib/shared/haptics.dart' &&
+              file.readAsStringSync().contains('HapticFeedback'))
+            file.path,
+      ];
+      expect(elsewhere, isEmpty);
+    });
   });
 
   group('the rules', () {

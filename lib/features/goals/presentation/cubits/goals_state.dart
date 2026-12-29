@@ -25,6 +25,7 @@ final class GoalsReady extends GoalsState {
     required this.today,
     this.removed,
     this.hasFailed = false,
+    this.failures = 0,
   });
 
   /// The goals of [today], with what is saved about them.
@@ -38,6 +39,9 @@ final class GoalsReady extends GoalsState {
   /// Whether the last attempt to save anything failed.
   final bool hasFailed;
 
+  /// How many times saving has failed so far.
+  final int failures;
+
   @override
-  List<Object?> get props => [goals, today, removed, hasFailed];
+  List<Object?> get props => [goals, today, removed, hasFailed, failures];
 }

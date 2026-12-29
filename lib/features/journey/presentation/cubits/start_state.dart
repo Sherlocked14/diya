@@ -19,6 +19,7 @@ final class StartChoosing extends StartState {
     required this.lastDay,
     this.isSaving = false,
     this.hasFailed = false,
+    this.failures = 0,
   });
 
   /// The day chosen so far.
@@ -32,6 +33,9 @@ final class StartChoosing extends StartState {
   /// Whether the last attempt to save failed.
   final bool hasFailed;
 
+  /// How many times saving has failed so far.
+  final int failures;
+
   @override
-  List<Object?> get props => [day, lastDay, isSaving, hasFailed];
+  List<Object?> get props => [day, lastDay, isSaving, hasFailed, failures];
 }

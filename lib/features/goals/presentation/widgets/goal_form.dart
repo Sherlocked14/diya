@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:diya/core/theme/space.dart';
 import 'package:diya/features/goals/domain/entities/goal.dart';
 import 'package:diya/features/goals/domain/entities/goal_repeat.dart';
+import 'package:diya/shared/haptics.dart';
 import 'package:diya/shared/widgets/above_keyboard.dart';
 import 'package:diya/shared/widgets/diya_button.dart';
 import 'package:diya/shared/widgets/diya_field.dart';
@@ -48,6 +49,12 @@ class _GoalFormState extends State<GoalForm> {
     unawaited(SystemChannels.textInput.invokeMethod<void>('TextInput.show'));
   }
 
+  void _choose(GoalRepeat repeat) {
+    if (repeat == _repeat) return;
+    Haptics.tick();
+    setState(() => _repeat = repeat);
+  }
+
   Future<void> _add() async {
     final text = _text;
     final isSaved = await widget.onAdd(text, _repeat);
@@ -91,7 +98,7 @@ class _GoalFormState extends State<GoalForm> {
               DiyaOption(
                 label: label,
                 isSelected: repeat == _repeat,
-                onPressed: () => setState(() => _repeat = repeat),
+                onPressed: () => _choose(repeat),
               ),
           ],
         ),

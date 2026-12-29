@@ -103,7 +103,7 @@ class OpenDayView extends StatelessWidget {
             ),
           ),
         ),
-        if (hasFailed) const SaveFailed(),
+        if (hasFailed) SaveFailed(failures: state.failures),
       ],
     );
   }

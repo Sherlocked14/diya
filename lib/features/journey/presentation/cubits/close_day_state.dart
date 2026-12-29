@@ -25,6 +25,7 @@ final class CloseDayReady extends CloseDayState {
     required this.line,
     this.isSaving = false,
     this.hasFailed = false,
+    this.failures = 0,
   });
 
   final String title;
@@ -39,8 +40,19 @@ final class CloseDayReady extends CloseDayState {
   /// Whether the last attempt to save failed.
   final bool hasFailed;
 
+  /// How many times saving has failed so far.
+  final int failures;
+
   @override
-  List<Object?> get props => [title, unlit, hours, line, isSaving, hasFailed];
+  List<Object?> get props => [
+    title,
+    unlit,
+    hours,
+    line,
+    isSaving,
+    hasFailed,
+    failures,
+  ];
 }
 
 /// The day is not open any more, so there is nothing left to do here.

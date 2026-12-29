@@ -19,6 +19,7 @@ class RestingView extends StatelessWidget {
     required this.onAction,
     this.hint,
     this.hasFailed = false,
+    this.failures = 0,
     super.key,
   });
 
@@ -37,11 +38,14 @@ class RestingView extends StatelessWidget {
   /// Whether the last attempt to save failed.
   final bool hasFailed;
 
+  /// How many times saving has failed so far.
+  final int failures;
+
   @override
   Widget build(BuildContext context) {
     final soft = context.text.body.copyWith(color: context.colors.soft);
     return CentredPage(
-      footer: hasFailed ? const SaveFailed() : null,
+      footer: hasFailed ? SaveFailed(failures: failures) : null,
       children: [
         ContentWidth(
           child: Column(

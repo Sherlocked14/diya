@@ -6,8 +6,8 @@ import 'package:diya/features/journey/presentation/cubits/today_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/today_state.dart';
 import 'package:diya/features/journey/presentation/widgets/open_day_view.dart';
 import 'package:diya/features/journey/presentation/widgets/resting_view.dart';
+import 'package:diya/shared/haptics.dart';
 import 'package:diya/shared/widgets/unreadable_page.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -46,7 +46,8 @@ class TodayPage extends StatelessWidget {
               ),
               onToggle: (target) {
                 if (!cubit.toggleTarget(target)) return;
-                unawaited(HapticFeedback.lightImpact());
+                // The last lamp ends the day's work, so it is felt as more.
+                cubit.isEachTargetLit ? Haptics.finished() : Haptics.light();
               },
               onOpenDay: () => onOpenDay(day.number),
               onOpenVerse: () => onOpenVerse(day.number),
@@ -64,6 +65,7 @@ class TodayPage extends StatelessWidget {
                 : () => unawaited(cubit.beginNext()),
             hint: 'Or rest. It opens by itself in the morning.',
             hasFailed: state.hasFailed,
+            failures: state.failures,
           ),
         TodayComplete(:final day, :final status) => RestingView(
           day: day,

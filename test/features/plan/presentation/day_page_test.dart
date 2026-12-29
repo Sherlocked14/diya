@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fake_repositories.dart';
 import '../../../helpers/fonts.dart';
+import '../../../helpers/haptics.dart';
 import '../../../helpers/plan_days.dart';
 import '../../../helpers/reading.dart';
 import '../../../helpers/screen.dart';
@@ -162,17 +163,7 @@ void main() {
     testWidgets('an item is ticked with a tap, once it is saved', (
       tester,
     ) async {
-      final haptics = <Object?>[];
-      final messenger = tester.binding.defaultBinaryMessenger
-        ..setMockMethodCallHandler(SystemChannels.platform, (call) async {
-          if (call.method == 'HapticFeedback.vibrate') {
-            haptics.add(call.arguments);
-          }
-          return null;
-        });
-      addTearDown(
-        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
-      );
+      final haptics = recordHaptics(tester);
       await open(tester);
       final item = find.text(item1.text);
       expect(
@@ -188,7 +179,7 @@ void main() {
 
       await tap(tester, item);
       expect(journey.saves, [(day: 8, items: item1.id, read: true)]);
-      expect(haptics, ['HapticFeedbackType.lightImpact']);
+      expect(haptics, [light]);
       expect(tester.getSemantics(item), isSemantics(isToggled: false));
 
       await deliver(
@@ -291,6 +282,19 @@ void main() {
       await tap(tester, find.text(item1.text));
       expect(find.text(_failure), findsNothing);
     });
+  });
+
+  testWidgets('each failure is felt, of a tick and of a note', (tester) async {
+    final felt = recordHaptics(tester);
+    journey.onSave = () async => throw Exception('disk full');
+    await open(tester);
+    await tap(tester, find.text(item1.text));
+    await tap(tester, find.text(item1.text));
+    expect(felt, [light, refused, light, refused]);
+    await tester.enterText(field, 'all of this');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(felt.skip(4), [refused]);
   });
 
   testWidgets('a failed tick is not told once its item has gone', (
@@ -590,6 +594,7 @@ void main() {
     });
 
     testWidgets('that fails says so, and stays', (tester) async {
+      final felt = recordHaptics(tester);
       setScreen(tester, const Size(360, 640));
       journey.onSave = () async => throw Exception('disk full');
       await open(tester, progress: closed);
@@ -600,6 +605,7 @@ void main() {
         isSemantics(label: _failure, isLiveRegion: true),
       );
       expect(find.text(_failure).hitTestable(), findsOneWidget);
+      expect(felt, [refused]);
       expect(reopenings, 0);
 
       journey.onSave = () async {};

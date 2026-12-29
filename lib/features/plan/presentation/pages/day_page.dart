@@ -6,13 +6,13 @@ import 'package:diya/features/plan/presentation/cubits/day_cubit.dart';
 import 'package:diya/features/plan/presentation/cubits/day_state.dart';
 import 'package:diya/features/plan/presentation/widgets/notes_field.dart';
 import 'package:diya/features/plan/presentation/widgets/reading_list.dart';
+import 'package:diya/shared/haptics.dart';
 import 'package:diya/shared/widgets/content_width.dart';
 import 'package:diya/shared/widgets/diya_link.dart';
 import 'package:diya/shared/widgets/page_section.dart';
 import 'package:diya/shared/widgets/save_failed.dart';
 import 'package:diya/shared/widgets/unreadable_page.dart';
 import 'package:diya/shared/widgets/whole_words.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -110,7 +110,7 @@ class _Day extends StatelessWidget {
                                   ? null
                                   : (item) {
                                       if (!cubit.toggleRead(item.id)) return;
-                                      unawaited(HapticFeedback.lightImpact());
+                                      Haptics.light();
                                     },
                             ),
                           ]),
@@ -166,7 +166,7 @@ class _Day extends StatelessWidget {
                 ),
               ),
             ),
-            if (hasFailed) const SaveFailed(),
+            if (hasFailed) SaveFailed(failures: state.failures),
           ],
         ),
       ),

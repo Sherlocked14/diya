@@ -27,6 +27,7 @@ final class DayReady extends DayState {
     this.canReopen = false,
     this.isReopening = false,
     this.hasFailed = false,
+    this.failures = 0,
   });
 
   /// A closed day as it was, or as the plan has it if that cannot be read. Any
@@ -52,6 +53,9 @@ final class DayReady extends DayState {
   /// failed.
   final bool hasFailed;
 
+  /// How many times saving has failed so far.
+  final int failures;
+
   @override
   List<Object?> get props => [
     day,
@@ -61,5 +65,6 @@ final class DayReady extends DayState {
     canReopen,
     isReopening,
     hasFailed,
+    failures,
   ];
 }

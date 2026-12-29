@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:diya/core/theme/space.dart';
 import 'package:diya/core/theme/theme_context.dart';
 import 'package:diya/features/journey/presentation/cubits/start_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/start_state.dart';
+import 'package:diya/shared/haptics.dart';
 import 'package:diya/shared/widgets/centred_page.dart';
 import 'package:diya/shared/widgets/diya_button.dart';
 import 'package:diya/shared/widgets/diya_stepper.dart';
+import 'package:diya/shared/widgets/felt_failure.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -62,18 +66,28 @@ class _Choosing extends StatelessWidget {
         const SizedBox(height: Space.m),
         Text('${day.title}. ${day.subtitle}.', style: text.body),
         const SizedBox(height: Space.xl),
-        DiyaButton(label: 'Begin', onPressed: isSaving ? null : cubit.begin),
+        DiyaButton(
+          label: 'Begin',
+          onPressed: isSaving ? null : () => unawaited(_begin(cubit)),
+        ),
         if (hasFailed) ...[
           const SizedBox(height: Space.m),
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              'That could not be saved. Try again.',
-              style: text.body,
+          FeltFailure(
+            failures: state.failures,
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                'That could not be saved. Try again.',
+                style: text.body,
+              ),
             ),
           ),
         ],
       ],
     );
+  }
+
+  Future<void> _begin(StartCubit cubit) async {
+    if (await cubit.begin()) Haptics.finished();
   }
 }

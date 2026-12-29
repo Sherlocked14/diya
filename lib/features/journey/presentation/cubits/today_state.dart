@@ -25,6 +25,7 @@ final class TodayOpen extends TodayState {
     required this.lit,
     required this.status,
     this.hasFailed = false,
+    this.failures = 0,
   });
 
   /// The open day, as the current plan has it.
@@ -38,8 +39,11 @@ final class TodayOpen extends TodayState {
   /// Whether the last attempt to save failed.
   final bool hasFailed;
 
+  /// How many times saving has failed so far.
+  final int failures;
+
   @override
-  List<Object?> get props => [day, lit, status, hasFailed];
+  List<Object?> get props => [day, lit, status, hasFailed, failures];
 }
 
 /// The day is closed and the next one has not opened.
@@ -50,6 +54,7 @@ final class TodayResting extends TodayState {
     required this.nextTitle,
     this.isBeginning = false,
     this.hasFailed = false,
+    this.failures = 0,
   });
 
   /// The closed day as it was, or as the plan has it if that cannot be read.
@@ -66,8 +71,18 @@ final class TodayResting extends TodayState {
   /// Whether the last attempt to begin it failed.
   final bool hasFailed;
 
+  /// How many times saving has failed so far.
+  final int failures;
+
   @override
-  List<Object?> get props => [day, status, nextTitle, isBeginning, hasFailed];
+  List<Object?> get props => [
+    day,
+    status,
+    nextTitle,
+    isBeginning,
+    hasFailed,
+    failures,
+  ];
 }
 
 /// The last day is closed.
