@@ -156,8 +156,13 @@ void main() {
     }
   });
 
-  testWidgets('the tab beside is ready, after the first frame', (tester) async {
+  testWidgets('the tab beside is ready, once the open one is drawn', (
+    tester,
+  ) async {
     await open(tester);
+    expect(find.byType(ListView, skipOffstage: false), findsOneWidget);
+    // The app may hold the first frame back, so this can be the first drawn.
+    await tester.pump();
     expect(find.byType(ListView, skipOffstage: false), findsOneWidget);
     await tester.pump();
     expect(pageAt(1), findsNothing);

@@ -90,15 +90,24 @@ void main() {
       });
     }
 
-    testWidgets('the journey is read once to open, and once by Today', (
-      tester,
-    ) async {
-      journey.deliver(begun());
-      await open(tester);
-      await tester.pumpAndSettle();
-      expect(journey.reads, 2);
-      expect(journey.listeners, 2);
-    });
+    testWidgets(
+      'until Today is drawn only it reads the journey, then Plan too',
+      (tester) async {
+        journey.deliver(begun());
+        await tester.pumpWidget(const DiyaApp());
+        for (var i = 0; i < 10 && !isShown(tester); i++) {
+          await tester.pump();
+        }
+        // The first frame that the owner sees.
+        await tester.pump();
+        // Opening the app is the other one.
+        expect(journey.reads, 2);
+
+        await tester.pumpAndSettle();
+        expect(journey.reads, 3);
+        expect(journey.listeners, 3);
+      },
+    );
 
     testWidgets('closing the app while it loads leaves no frame held', (
       tester,

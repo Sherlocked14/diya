@@ -1,5 +1,6 @@
 import 'dart:ui' show Tristate;
 
+import 'package:diya/app/router/tab_pages.dart';
 import 'package:diya/app/router/tab_shell.dart';
 import 'package:diya/core/theme/app_theme.dart';
 import 'package:diya/core/theme/diya_colors.dart';
@@ -21,11 +22,17 @@ void main() {
     final router = GoRouter(
       initialLocation: '/today',
       routes: [
-        StatefulShellRoute.indexedStack(
+        StatefulShellRoute(
           builder: (_, _, shell) => TabShell(shell),
+          navigatorContainerBuilder: (_, shell, tabs) => TabPages(
+            current: shell.currentIndex,
+            onSwiped: (i) => openTab(shell, i),
+            children: tabs,
+          ),
           branches: [
             for (final tab in _tabs)
               StatefulShellBranch(
+                preload: true,
                 routes: [
                   GoRoute(
                     path: '/${tab.toLowerCase()}',
@@ -83,6 +90,35 @@ void main() {
     await tester.tap(find.text('Goals'));
     await tester.pumpAndSettle();
     expect(felt, [tick]);
+  });
+
+  testWidgets('a tab tapped while a swipe settles wins', (tester) async {
+    setScreen(tester, const Size(400, 800));
+    final felt = recordHaptics(tester);
+    final router = await open(tester);
+    // At every moment of the slide, also just before and after halfway.
+    for (var wait = 0; wait <= 400; wait += 16) {
+      router.go('/today');
+      await tester.pumpAndSettle();
+      felt.clear();
+      await tester.flingFrom(
+        const Offset(300, 400),
+        const Offset(-100, 0),
+        1500,
+      );
+      await tester.pump();
+      await tester.pump(Duration(milliseconds: wait));
+      await tester.tap(find.text('Record'));
+      await tester.pumpAndSettle();
+      expect(router.state.uri.path, '/record', reason: '$wait ms');
+      expect(
+        find.text('First page of Record').hitTestable(),
+        findsOneWidget,
+        reason: '$wait ms',
+      );
+      // One for Record, and one for Plan if the swipe had got that far.
+      expect(felt.length, inInclusiveRange(1, 2), reason: '$wait ms');
+    }
   });
 
   testWidgets('each tab is announced as selected or not', (tester) async {

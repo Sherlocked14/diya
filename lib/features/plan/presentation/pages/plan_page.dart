@@ -88,8 +88,8 @@ class _DaysState extends State<_Days> {
     return place.bottom > offset && place.top < offset + place.screen;
   }
 
-  /// Runs while the list is being laid out, and so not under another page. A
-  /// turn of the phone there is noticed on the way back.
+  /// Runs while the list is being laid out: also beside another tab, but not
+  /// under another page. A turn of the phone there is noticed on the way back.
   void _beforeLayout((Size, TextScaler) sizes) {
     if (_sizes != sizes && _isInSight) _isPlaced = false;
     _sizes = sizes;

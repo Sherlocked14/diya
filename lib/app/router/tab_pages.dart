@@ -36,8 +36,14 @@ class _TabPagesState extends State<TabPages> {
   @override
   void initState() {
     super.initState();
+    // The app may hold back the frame in which this is built, so the next one
+    // is the first that is sure to be drawn.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() => _isDrawn = true);
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) {
+          if (mounted) setState(() => _isDrawn = true);
+        })
+        ..ensureVisualUpdate();
     });
   }
 

@@ -39,7 +39,7 @@ class TabShell extends StatelessWidget {
                     label: label,
                     isSelected: i == _shell.currentIndex,
                     otherColor: context.colors.soft,
-                    onPressed: () => _open(i),
+                    onPressed: () => openTab(_shell, i),
                   ),
               ],
             ),
@@ -48,10 +48,11 @@ class TabShell extends StatelessWidget {
       ),
     ),
   );
+}
 
-  void _open(int i) {
-    final isCurrent = i == _shell.currentIndex;
-    if (!isCurrent) Haptics.tick();
-    _shell.goBranch(i, initialLocation: isCurrent);
-  }
+/// Opens tab [i], or its first page if it is open already.
+void openTab(StatefulNavigationShell shell, int i) {
+  final isCurrent = i == shell.currentIndex;
+  if (!isCurrent) Haptics.tick();
+  shell.goBranch(i, initialLocation: isCurrent);
 }

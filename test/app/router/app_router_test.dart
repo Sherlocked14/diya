@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:diya/app/injection.dart';
 import 'package:diya/app/router/app_router.dart';
+import 'package:diya/app/router/restore_scope.dart';
 import 'package:diya/app/router/routes.dart';
 import 'package:diya/core/theme/app_theme.dart';
 import 'package:diya/core/time/moment_cubit.dart';
@@ -31,18 +32,22 @@ void main() {
   });
   tearDown(getIt.reset);
 
+  Widget app() => BlocProvider(
+    create: (_) => MomentCubit(),
+    child: RestoreScope(
+      onRestore: (_) {},
+      failure: null,
+      child: MaterialApp.router(
+        theme: AppTheme.of(Prahar.yaman),
+        routerConfig: router,
+      ),
+    ),
+  );
+
   Future<void> open(WidgetTester tester) async {
     router = createRouter(hasBegun: hasBegun, totalDays: 23);
     addTearDown(router.dispose);
-    await tester.pumpWidget(
-      BlocProvider(
-        create: (_) => MomentCubit(),
-        child: MaterialApp.router(
-          theme: AppTheme.of(Prahar.yaman),
-          routerConfig: router,
-        ),
-      ),
-    );
+    await tester.pumpWidget(app());
     await tester.pumpAndSettle();
   }
 
@@ -142,10 +147,14 @@ void main() {
   testWidgets('switching tabs keeps the scroll position', (tester) async {
     setScreen(tester, const Size(320, 160), textScale: 2);
     await openBegun(tester);
+    final list = find.descendant(
+      of: find.byType(SingleChildScrollView),
+      matching: find.byType(Scrollable),
+    );
     ScrollPosition position() =>
-        tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+        tester.state<ScrollableState>(list.first).position;
 
-    await tester.drag(find.byType(Scrollable), const Offset(0, -20));
+    await tester.drag(list, const Offset(0, -60));
     await tester.pumpAndSettle();
     final offset = position().pixels;
     expect(offset, greaterThan(0));
@@ -193,15 +202,7 @@ void main() {
     hasBegun.value = true;
     router = createRouter(hasBegun: hasBegun, totalDays: 23);
     addTearDown(router.dispose);
-    await tester.pumpWidget(
-      BlocProvider(
-        create: (_) => MomentCubit(),
-        child: MaterialApp.router(
-          theme: AppTheme.of(Prahar.yaman),
-          routerConfig: router,
-        ),
-      ),
-    );
+    await tester.pumpWidget(app());
     expect(find.byType(TodayPage), findsOneWidget);
   });
 }
