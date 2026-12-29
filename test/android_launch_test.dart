@@ -46,6 +46,19 @@ void main() {
     });
   });
 
+  test('Android copies nothing to its own backup', () {
+    final manifest = File('$_main/AndroidManifest.xml').readAsStringSync();
+    expect(manifest, contains('android:allowBackup="false"'));
+  });
+
+  test('a release is never signed with the debug key', () {
+    // An install signed with it could not be updated later.
+    final build = File('android/app/build.gradle.kts').readAsStringSync();
+    expect(build, contains('key.properties'));
+    expect(build, isNot(contains('"debug"')));
+    expect(build, isNot(contains('TODO')));
+  });
+
   test('links from outside do not open pages', () {
     final manifest = File('$_main/AndroidManifest.xml').readAsStringSync();
     expect(
