@@ -21,6 +21,10 @@ import 'package:diya/features/plan/data/plan_day_codec_impl.dart';
 import 'package:diya/features/plan/data/repositories/plan_repository_impl.dart';
 import 'package:diya/features/plan/domain/plan_day_codec.dart';
 import 'package:diya/features/plan/domain/repositories/plan_repository.dart';
+import 'package:diya/features/record/data/backup_exchange_impl.dart';
+import 'package:diya/features/record/data/backup_repository_impl.dart';
+import 'package:diya/features/record/domain/repositories/backup_exchange.dart';
+import 'package:diya/features/record/domain/repositories/backup_repository.dart';
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/services.dart';
@@ -34,12 +38,15 @@ final GetIt getIt = GetIt.instance;
 /// Each is created when first asked for, so starting the app opens nothing.
 ///
 /// Tests replace what a phone provides: [openDatabase], [assets], the network
-/// that [createDio] reaches, and the [cacheFolder] for a downloaded plan.
+/// that [createDio] reaches, the [cacheFolder] for a downloaded plan, the
+/// [temporaryFolder] for a backup, and what [createExchange] shares it with.
 Future<void> configureDependencies({
   QueryExecutor Function() openDatabase = _openOnPhone,
   AssetBundle? assets,
   Dio Function() createDio = Dio.new,
   Future<Directory> Function() cacheFolder = getApplicationSupportDirectory,
+  Future<Directory> Function() temporaryFolder = getTemporaryDirectory,
+  BackupExchange Function() createExchange = BackupExchangeImpl.new,
 }) async {
   getIt
     ..registerLazySingleton<AppDatabase>(
@@ -64,12 +71,33 @@ Future<void> configureDependencies({
     ..registerLazySingleton(ClosingDrafts.new)
     ..registerLazySingleton<GoalsRepository>(
       () => GoalsRepositoryImpl(GoalsLocalDataSource(getIt())),
-    );
+    )
+    ..registerLazySingleton<BackupRepository>(
+      () => BackupRepositoryImpl(getIt(), temporaryFolder),
+    )
+    ..registerLazySingleton<BackupExchange>(createExchange);
 }
 
 /// Forgets every object made so far, so that a new try holds nothing from the
 /// one that failed. The old database is left to close in its own time.
 void renewDependencies() => unawaited(getIt.resetLazySingletons());
+
+/// Forgets every object like [renewDependencies], but first lets what is being
+/// saved finish and closes the database. Nothing from before can write after
+/// that. Throws if saving does not end.
+Future<void> retireDependencies() async {
+  try {
+    await _finish(getIt()).timeout(const Duration(seconds: 10));
+  } finally {
+    renewDependencies();
+  }
+}
+
+Future<void> _finish(AppDatabase db) async {
+  // The database answers in turn, so what was sent before this is done.
+  await db.customSelect('SELECT 1').get();
+  await db.close();
+}
 
 Future<void> _close(AppDatabase db) async {
   try {

@@ -2,13 +2,17 @@ import 'package:diya/app/router/routes.dart';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 
+/// Opens on Today, or on Record with [startsOnRecord].
 GoRouter createRouter({
   required ValueListenable<bool> hasBegun,
   required int totalDays,
+  bool startsOnRecord = false,
 }) => GoRouter(
   routes: $appRoutes,
   navigatorKey: rootNavigatorKey,
-  initialLocation: const TodayRoute().location,
+  initialLocation: startsOnRecord
+      ? const RecordRoute().location
+      : const TodayRoute().location,
   // Another app may start this one with a path of its own.
   overridePlatformDefaultLocation: true,
   refreshListenable: hasBegun,

@@ -1,9 +1,8 @@
 import 'dart:async';
 
 import 'package:diya/app/injection.dart';
+import 'package:diya/app/router/restore_scope.dart';
 import 'package:diya/app/router/tab_shell.dart';
-import 'package:diya/core/theme/space.dart';
-import 'package:diya/core/theme/theme_context.dart';
 import 'package:diya/features/goals/presentation/cubits/goals_cubit.dart';
 import 'package:diya/features/goals/presentation/pages/goals_page.dart';
 import 'package:diya/features/journey/presentation/cubits/close_day_cubit.dart';
@@ -17,6 +16,9 @@ import 'package:diya/features/plan/presentation/cubits/plan_cubit.dart';
 import 'package:diya/features/plan/presentation/pages/day_page.dart';
 import 'package:diya/features/plan/presentation/pages/plan_page.dart';
 import 'package:diya/features/plan/presentation/pages/verse_page.dart';
+import 'package:diya/features/record/presentation/cubits/backup_cubit.dart';
+import 'package:diya/features/record/presentation/cubits/record_cubit.dart';
+import 'package:diya/features/record/presentation/pages/record_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -109,8 +111,27 @@ class RecordRoute extends GoRouteData with $RecordRoute {
   const new();
 
   @override
-  Widget build(BuildContext context, GoRouterState state) =>
-      const _Unbuilt('Record');
+  Widget build(BuildContext context, GoRouterState state) => MultiBlocProvider(
+    providers: [
+      BlocProvider(
+        create: (context) => RecordCubit(getIt(), getIt(), context.read()),
+      ),
+      BlocProvider(
+        create: (context) {
+          final RestoreScope(:onRestore, :failure) = RestoreScope.of(context);
+          return BackupCubit(
+            getIt(),
+            getIt(),
+            onRestore: onRestore,
+            message: failure,
+          );
+        },
+      ),
+    ],
+    child: RecordPage(
+      onOpenVerse: (day) => _openOverTabs(context, VerseRoute(day).location),
+    ),
+  );
 }
 
 // The routes below cover the tabs. Open them with _openOverTabs, so that the
@@ -193,26 +214,3 @@ void _openOverTabs(BuildContext context, String location) {
 
 void _goBack(BuildContext context) =>
     context.canPop() ? context.pop() : const TodayRoute().go(context);
-
-/// Stands in for a page that a later task builds. Delete it with its last use.
-class _Unbuilt extends StatelessWidget {
-  const new(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.xl,
-          vertical: Space.l,
-        ),
-        child: Semantics(
-          header: true,
-          child: Text(title, style: context.text.title),
-        ),
-      ),
-    ),
-  );
-}
