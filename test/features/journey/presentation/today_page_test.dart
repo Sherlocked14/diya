@@ -7,9 +7,11 @@ import 'package:diya/core/theme/diya_colors.dart';
 import 'package:diya/core/time/moment_cubit.dart';
 import 'package:diya/core/time/prahar.dart';
 import 'package:diya/features/journey/domain/entities/journey_progress.dart';
+import 'package:diya/features/journey/domain/usecases/begin_next_day.dart';
 import 'package:diya/features/journey/presentation/cubits/today_cubit.dart';
 import 'package:diya/features/journey/presentation/pages/today_page.dart';
 import 'package:diya/features/plan/domain/entities/plan.dart';
+import 'package:diya/shared/widgets/diya_button.dart';
 import 'package:diya/shared/widgets/journey_row.dart';
 import 'package:diya/shared/widgets/sky_window.dart';
 import 'package:diya/shared/widgets/verse_view.dart';
@@ -23,6 +25,7 @@ import '../../../helpers/fake_repositories.dart';
 import '../../../helpers/fonts.dart';
 import '../../../helpers/plan_days.dart';
 import '../../../helpers/pump_diya.dart';
+import '../../../helpers/reading.dart';
 import '../../../helpers/screen.dart';
 
 const _failure = 'That could not be saved. Try again.';
@@ -55,11 +58,17 @@ void main() {
           child: MaterialApp(
             theme: AppTheme.of(Prahar.todi),
             home: BlocProvider(
-              create: (context) => TodayCubit(plan, journey, context.read()),
+              create: (context) => TodayCubit(
+                plan,
+                journey,
+                BeginNextDay(plan, journey),
+                context.read(),
+              ),
               child: TodayPage(
                 onOpenDay: (day) => opened.add(('day', day)),
                 onOpenVerse: (day) => opened.add(('verse', day)),
                 onCloseDay: () => opened.add('close'),
+                onOpenRecord: () => opened.add('record'),
               ),
             ),
           ),
@@ -324,6 +333,146 @@ void main() {
         expect(verse, copy.verse);
       });
     }
+  });
+
+  group('resting', () {
+    const orRest = 'Or rest. It opens by itself in the morning.';
+    final begin = find.text('Begin Spectrum now');
+    final resting = begun(
+      firstDay: 8,
+      logs: {8: closedLog(8, on: 1, copy: day8)},
+    );
+
+    Future<void> press(WidgetTester tester, Finder finder) =>
+        withClock(Clock(() => now), () => tap(tester, finder));
+
+    bool isEnabled(WidgetTester tester) =>
+        tester.widget<DiyaButton>(find.byType(DiyaButton)).onPressed != null;
+
+    testWidgets('offers the next day, or rest', (tester) async {
+      setScreen(tester, const Size(360, 1000));
+      await open(tester, resting);
+      final nodes = tester.semantics.simulatedAccessibilityTraversal().toList();
+      final verse = day8.verse;
+      expect(nodes.map((node) => node.label), [
+        'SyncKit is closed.',
+        '8 of 23 days closed',
+        ...verse.urdu,
+        ...verse.hindi,
+        verse.meaning,
+        verse.poet.name,
+        '${verse.poet.years}. ${verse.poet.note}',
+        'Begin Spectrum now',
+        orRest,
+      ]);
+      expect(
+        nodes[nodes.length - 2],
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+    });
+
+    testWidgets('begins the next day once, when it is saved', (tester) async {
+      final saving = Completer<void>();
+      journey.onSave = () => saving.future;
+      await open(tester, resting);
+      await press(tester, begin);
+      expect(isEnabled(tester), isFalse);
+      await press(tester, begin);
+      expect(journey.saves, [(begun: 9)]);
+      saving.complete();
+      await tester.pump();
+      expect(find.text('SyncKit is closed.'), findsOneWidget);
+      journey.deliver(begun(firstDay: 8, logs: resting.logs, begunEarly: {9}));
+      await tester.pumpAndSettle();
+      expect(find.text('Day 9 of 23'), findsOneWidget);
+
+      // Day 8 again, reopened and closed.
+      journey.deliver(resting);
+      await tester.pumpAndSettle();
+      expect(isEnabled(tester), isTrue);
+    });
+
+    testWidgets('says when beginning fails, and stays', (tester) async {
+      setScreen(tester, const Size(360, 640));
+      journey.onSave = () async => throw Exception('disk full');
+      await open(tester, resting);
+      expect(find.text(_failure), findsNothing);
+      await press(tester, begin);
+      expect(
+        tester.getSemantics(find.text(_failure)),
+        isSemantics(label: _failure, isLiveRegion: true),
+      );
+      expect(find.text(_failure).hitTestable(), findsOneWidget);
+      expect(find.text('SyncKit is closed.'), findsOneWidget);
+      expect(isEnabled(tester), isTrue);
+
+      final saving = Completer<void>();
+      journey.onSave = () => saving.future;
+      await press(tester, begin);
+      expect(find.text(_failure), findsNothing);
+      saving.complete();
+      await tester.pump();
+      expect(journey.saves, hasLength(2));
+    });
+
+    testWidgets('forgets a failure once the next day is open', (tester) async {
+      journey.onSave = () async => throw Exception('disk full');
+      await open(tester, resting);
+      await press(tester, begin);
+      expect(find.text(_failure), findsOneWidget);
+      now = DateTime(2027, 1, 2, 4);
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pump();
+      expect(find.text('Day 9 of 23'), findsOneWidget);
+      journey.deliver(
+        begun(firstDay: 8, logs: {...resting.logs, 9: closedLog(9, on: 2)}),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Spectrum is closed.'), findsOneWidget);
+      expect(find.text(_failure), findsNothing);
+    });
+
+    testWidgets('a tap just after 4 am opens the day that has come', (
+      tester,
+    ) async {
+      now = DateTime(2027, 1, 2, 3, 59, 50);
+      await open(tester, resting);
+      // Before the minute that would have changed the page.
+      now = DateTime(2027, 1, 2, 4, 0, 5);
+      await press(tester, begin);
+      expect(journey.saves, isEmpty);
+      expect(find.text('Day 9 of 23'), findsOneWidget);
+    });
+
+    testWidgets('once finished it leads to the record', (tester) async {
+      await open(tester, begun(firstDay: 23, logs: {23: closedLog(23, on: 1)}));
+      expect(find.text('Homecoming is closed.'), findsOneWidget);
+      expect(find.text(orRest), findsNothing);
+      await tap(tester, find.text('See the whole record'));
+      expect(opened, ['record']);
+    });
+
+    testWidgets('fits every screen after every day', (tester) async {
+      journey.onSave = () async => throw Exception('disk full');
+      for (final (size, scale) in screens) {
+        setScreen(tester, size, textScale: scale);
+        // Before the longest titles, the longest verse, and at the end.
+        for (final day in [2, 12, 15, 20, 23]) {
+          await tester.pumpWidget(const SizedBox());
+          await open(
+            tester,
+            begun(firstDay: day, logs: {day: closedLog(day, on: 1)}),
+          );
+          if (day < 23) await press(tester, find.byType(DiyaButton));
+          final reason = 'day $day at $size, $scale times';
+          await expectReadable(tester, size, reason: reason);
+          await tester.ensureVisible(find.byType(DiyaButton));
+          await tester.pump();
+          final button = tester.getRect(find.byType(DiyaButton));
+          expect(button.bottom, lessThanOrEqualTo(size.height), reason: reason);
+        }
+      }
+    });
   });
 
   group('progress that cannot be read', () {

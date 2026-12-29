@@ -24,6 +24,8 @@ final class DayReady extends DayState {
     required this.read,
     required this.note,
     required this.isClosed,
+    this.canReopen = false,
+    this.isReopening = false,
     this.hasFailed = false,
   });
 
@@ -40,9 +42,24 @@ final class DayReady extends DayState {
   /// Whether the day is read-only, apart from its note.
   final bool isClosed;
 
-  /// Whether the last attempt to save a tick or the note failed.
+  /// Whether the day can be opened again.
+  final bool canReopen;
+
+  /// Stays true once the day is reopened, until its page has gone.
+  final bool isReopening;
+
+  /// Whether the last attempt to save a tick or the note, or to reopen the day,
+  /// failed.
   final bool hasFailed;
 
   @override
-  List<Object?> get props => [day, read, note, isClosed, hasFailed];
+  List<Object?> get props => [
+    day,
+    read,
+    note,
+    isClosed,
+    canReopen,
+    isReopening,
+    hasFailed,
+  ];
 }

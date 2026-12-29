@@ -44,7 +44,13 @@ final class TodayOpen extends TodayState {
 
 /// The day is closed and the next one has not opened.
 final class TodayResting extends TodayState {
-  const new({required this.day, required this.status, required this.nextTitle});
+  const new({
+    required this.day,
+    required this.status,
+    required this.nextTitle,
+    this.isBeginning = false,
+    this.hasFailed = false,
+  });
 
   /// The closed day as it was, or as the plan has it if that cannot be read.
   final PlanDay day;
@@ -54,8 +60,14 @@ final class TodayResting extends TodayState {
   /// The title of the day that opens next.
   final String? nextTitle;
 
+  /// Whether the next day is being begun.
+  final bool isBeginning;
+
+  /// Whether the last attempt to begin it failed.
+  final bool hasFailed;
+
   @override
-  List<Object?> get props => [day, status, nextTitle];
+  List<Object?> get props => [day, status, nextTitle, isBeginning, hasFailed];
 }
 
 /// The last day is closed.

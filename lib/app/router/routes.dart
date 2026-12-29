@@ -4,8 +4,10 @@ import 'package:diya/app/injection.dart';
 import 'package:diya/app/router/tab_shell.dart';
 import 'package:diya/core/theme/space.dart';
 import 'package:diya/core/theme/theme_context.dart';
+import 'package:diya/features/journey/presentation/cubits/close_day_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/start_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/today_cubit.dart';
+import 'package:diya/features/journey/presentation/pages/close_day_page.dart';
 import 'package:diya/features/journey/presentation/pages/start_page.dart';
 import 'package:diya/features/journey/presentation/pages/today_page.dart';
 import 'package:diya/features/plan/presentation/cubits/day_cubit.dart';
@@ -67,11 +69,12 @@ class TodayRoute extends GoRouteData with $TodayRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) => BlocProvider(
-    create: (context) => TodayCubit(getIt(), getIt(), context.read()),
+    create: (context) => TodayCubit(getIt(), getIt(), getIt(), context.read()),
     child: TodayPage(
       onOpenDay: (day) => _openOverTabs(context, DayRoute(day).location),
       onOpenVerse: (day) => _openOverTabs(context, VerseRoute(day).location),
       onCloseDay: () => _openOverTabs(context, const CloseDayRoute().location),
+      onOpenRecord: () => const RecordRoute().go(context),
     ),
   );
 }
@@ -112,8 +115,13 @@ class DayRoute extends GoRouteData with $DayRoute {
   final int number;
 
   @override
-  Widget build(BuildContext context, GoRouterState state) =>
-      _dayProvider(number, child: DayPage(onBack: () => _goBack(context)));
+  Widget build(BuildContext context, GoRouterState state) => _dayProvider(
+    number,
+    child: DayPage(
+      onBack: () => _goBack(context),
+      onReopened: () => const TodayRoute().go(context),
+    ),
+  );
 }
 
 @TypedGoRoute<VerseRoute>(path: '/days/:number/verse')
@@ -136,8 +144,10 @@ class CloseDayRoute extends GoRouteData with $CloseDayRoute {
   static final GlobalKey<NavigatorState> $parentNavigatorKey = rootNavigatorKey;
 
   @override
-  Widget build(BuildContext context, GoRouterState state) =>
-      const _Unbuilt('Close the day');
+  Widget build(BuildContext context, GoRouterState state) => BlocProvider(
+    create: (_) => CloseDayCubit(getIt(), getIt(), getIt(), getIt()),
+    child: CloseDayPage(onBack: () => _goBack(context)),
+  );
 }
 
 @TypedGoRoute<StartRoute>(path: '/start')
@@ -156,7 +166,7 @@ class StartRoute extends GoRouteData with $StartRoute {
 /// The key gives each day its own cubit when one is opened in place of another.
 Widget _dayProvider(int number, {required Widget child}) => BlocProvider(
   key: ValueKey(number),
-  create: (_) => DayCubit(getIt(), getIt(), number),
+  create: (_) => DayCubit(getIt(), getIt(), getIt(), number),
   child: child,
 );
 

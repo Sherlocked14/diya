@@ -7,6 +7,8 @@ import 'package:diya/core/time/app_date.dart';
 import 'package:diya/core/time/moment_cubit.dart';
 import 'package:diya/features/journey/data/datasources/journey_local_data_source.dart';
 import 'package:diya/features/journey/data/repositories/journey_repository_impl.dart';
+import 'package:diya/features/journey/domain/usecases/begin_next_day.dart';
+import 'package:diya/features/journey/domain/usecases/reopen_day.dart';
 import 'package:diya/features/journey/presentation/cubits/today_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/today_state.dart';
 import 'package:diya/features/plan/data/plan_day_codec_impl.dart';
@@ -46,13 +48,18 @@ void main() {
       MomentCubit.new,
     );
     addTearDown(moment.close);
-    today = TodayCubit(plan, repository, moment);
+    today = TodayCubit(
+      plan,
+      repository,
+      BeginNextDay(plan, repository),
+      moment,
+    );
     addTearDown(today.close);
     await settle();
   });
 
   DayCubit openDay() {
-    final day = DayCubit(plan, repository, 8);
+    final day = DayCubit(plan, repository, ReopenDay(repository), 8);
     addTearDown(day.close);
     return day;
   }
@@ -156,14 +163,14 @@ void main() {
         const PlanDayCodecImpl(),
       );
       await repository.start(firstDay: 8, on: const AppDate(2027, 1, 1));
-      final first = DayCubit(plan, repository, 8);
+      final first = DayCubit(plan, repository, ReopenDay(repository), 8);
       await first.stream.first;
       first.noteChanged('Buy milk');
       unawaited(first.flush());
       first.noteChanged('Buy milk and bread');
       unawaited(first.close());
 
-      final second = DayCubit(plan, repository, 8);
+      final second = DayCubit(plan, repository, ReopenDay(repository), 8);
       final shown = await second.stream.first;
       expect((shown as DayReady).note, 'Buy milk and bread', reason: '$run');
       await second.close();

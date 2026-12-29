@@ -1,4 +1,5 @@
 import 'package:diya/core/time/app_date.dart';
+import 'package:diya/features/journey/domain/entities/journey_progress.dart';
 import 'package:diya/features/journey/domain/entities/journey_status.dart';
 
 /// Works out where the journey stands from the facts that are stored.
@@ -14,11 +15,7 @@ JourneyStatus evaluateJourney({
   required Set<int> begunEarly,
   required AppDate today,
 }) {
-  var open = firstDay;
-  while (closedOn.containsKey(open)) {
-    open++;
-  }
-
+  final open = _firstNotClosed(firstDay, closedOn);
   final isComplete = open > totalDays;
   final lastClosedOn = closedOn[open - 1];
   // A date after today means the clock was moved back: stay closed.
@@ -46,4 +43,32 @@ JourneyStatus evaluateJourney({
     isComplete: isComplete,
     finishDate: reference.addDays(totalDays - position),
   );
+}
+
+/// Where [progress] stands on [today], in a plan that runs to [totalDays].
+JourneyStatus statusOf(
+  JourneyProgress progress, {
+  required int totalDays,
+  required AppDate today,
+}) => evaluateJourney(
+  startedOn: progress.startedOn,
+  firstDay: progress.firstDay,
+  totalDays: totalDays,
+  closedOn: progress.closedOn,
+  begunEarly: progress.begunEarly,
+  today: today,
+);
+
+/// Whether [day] can be opened again. Only the last closed day can, and never
+/// one that was finished before the app.
+bool canReopen(int day, JourneyProgress progress) =>
+    day >= progress.firstDay &&
+    day == _firstNotClosed(progress.firstDay, progress.closedOn) - 1;
+
+int _firstNotClosed(int firstDay, Map<int, AppDate> closedOn) {
+  var day = firstDay;
+  while (closedOn.containsKey(day)) {
+    day++;
+  }
+  return day;
 }

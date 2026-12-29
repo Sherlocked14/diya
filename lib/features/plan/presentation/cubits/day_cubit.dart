@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'package:diya/core/result/result.dart';
 import 'package:diya/core/saving/text_saver.dart';
 import 'package:diya/core/saving/toggle_wishes.dart';
+import 'package:diya/features/journey/domain/day_rules.dart';
 import 'package:diya/features/journey/domain/entities/journey_progress.dart';
 import 'package:diya/features/journey/domain/repositories/journey_repository.dart';
+import 'package:diya/features/journey/domain/usecases/reopen_day.dart';
 import 'package:diya/features/plan/domain/entities/plan.dart';
 import 'package:diya/features/plan/domain/repositories/plan_repository.dart';
 import 'package:diya/features/plan/presentation/cubits/day_state.dart';
@@ -11,12 +14,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Joins the plan and the progress into one day, for its page and its verse.
 class DayCubit extends Cubit<DayState> {
-  new(this._plans, this._journey, this.number) : super(const DayLoading()) {
+  new(this._plans, this._journey, this._reopenDay, this.number)
+    : super(const DayLoading()) {
     _listen();
   }
 
   final PlanRepository _plans;
   final JourneyRepository _journey;
+  final ReopenDay _reopenDay;
 
   /// The day of the plan that is shown.
   final int number;
@@ -26,6 +31,8 @@ class DayCubit extends Cubit<DayState> {
 
   Plan? _plan;
   JourneyProgress? _progress;
+  bool _isReopening = false;
+  bool _hasReopenFailed = false;
 
   late final _wishes = ToggleWishes<String>(
     onSettled: _show,
@@ -61,6 +68,23 @@ class DayCubit extends Cubit<DayState> {
 
   /// Saves the note at once, if it has changed.
   Future<void> flush() => _note?.flush() ?? Future.value();
+
+  /// Opens the day again, and returns whether that worked. The note is saved
+  /// first, because the page is left afterwards.
+  Future<bool> reopen() async {
+    final state = this.state;
+    if (state is! DayReady || !state.canReopen || _isReopening) return false;
+    _isReopening = true;
+    _hasReopenFailed = false;
+    _show();
+    await flush();
+    final isNoteSafe = !(_note?.hasFailed ?? false);
+    if (isNoteSafe && await _reopenDay(number) is Ok) return true;
+    _isReopening = false;
+    _hasReopenFailed = isNoteSafe;
+    _show();
+    return false;
+  }
 
   void _listen() {
     _planChanges = _plans.watch().listen((plan) {
@@ -110,7 +134,12 @@ class DayCubit extends Cubit<DayState> {
       },
       note: progress.notes[number] ?? '',
       isClosed: isBeforeApp || log?.closedOn != null,
-      hasFailed: _wishes.failed != null || (_note?.hasFailed ?? false),
+      canReopen: canReopen(number, progress),
+      isReopening: _isReopening,
+      hasFailed:
+          _hasReopenFailed ||
+          _wishes.failed != null ||
+          (_note?.hasFailed ?? false),
     );
   }
 

@@ -1,6 +1,7 @@
 import 'package:diya/core/theme/theme_context.dart';
 import 'package:diya/shared/widgets/focus_ring.dart';
 import 'package:diya/shared/widgets/rune_limit_formatter.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A box to write in.
@@ -11,6 +12,7 @@ class DiyaField extends StatefulWidget {
     required this.controller,
     this.maxLength,
     this.lines = 1,
+    this.isOneLine = false,
     super.key,
   });
 
@@ -26,12 +28,21 @@ class DiyaField extends StatefulWidget {
 
   final int lines;
 
+  /// Whether the text itself is a single line, however many [lines] it wraps
+  /// over. A line break becomes a space, and Enter ends the typing.
+  final bool isOneLine;
+
   @override
   State<DiyaField> createState() => _DiyaFieldState();
 }
 
 class _DiyaFieldState extends State<DiyaField> {
   static const _radius = 10.0;
+
+  static final _noBreaks = FilteringTextInputFormatter.deny(
+    RegExp('\r\n|[\n\v\f\r\u0085\u2028\u2029]'),
+    replacementString: ' ',
+  );
 
   late RuneLimitFormatter? _limit;
   bool _isFocused = false;
@@ -93,7 +104,9 @@ class _DiyaFieldState extends State<DiyaField> {
                 hintText: widget.hint,
                 hintStyle: body.copyWith(color: colors.creamOver(0.77)),
               ),
-              inputFormatters: [?_limit],
+              keyboardType: widget.isOneLine ? TextInputType.text : null,
+              textInputAction: widget.isOneLine ? TextInputAction.done : null,
+              inputFormatters: [if (widget.isOneLine) _noBreaks, ?_limit],
             ),
           ),
         ),

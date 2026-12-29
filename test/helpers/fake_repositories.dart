@@ -44,7 +44,9 @@ class FakePlanRepository extends Fake implements PlanRepository {
     listeners++;
     listener.onCancel = () {
       listeners--;
-      return changes.cancel();
+      // Not returned: whoever takes only the first plan would wait for it
+      // outside a test's own clock.
+      unawaited(changes.cancel());
     };
   });
 
@@ -71,7 +73,7 @@ class FakeJourneyRepository extends Fake implements JourneyRepository {
   /// What [start] does after it is recorded.
   Future<void> Function() onStart = () async {};
 
-  /// Every call to [setLit], [setRead], [saveNote] and [beginEarly], in order.
+  /// Every call that changes a day, in order.
   final List<Object> saves = [];
 
   /// What those calls do after they are recorded.
@@ -118,6 +120,17 @@ class FakeJourneyRepository extends Fake implements JourneyRepository {
   @override
   Future<void> beginEarly(int day) => _save((begun: day));
 
+  @override
+  Future<void> close({
+    required PlanDay day,
+    required int hours,
+    required String line,
+    required AppDate on,
+  }) => _save((closed: day, hours: hours, line: line, on: on));
+
+  @override
+  Future<void> reopen(int day) => _save((reopened: day));
+
   Future<void> _save(Object call) {
     saves.add(call);
     return onSave();
@@ -151,6 +164,16 @@ DayLog closedLog(int day, {required int on, PlanDay? copy}) => DayLog(
   line: '',
   closedOn: AppDate(2027, 1, on),
   snapshot: copy,
+  unlit: const {},
+);
+
+/// The record of day [day] after it was closed and then opened again.
+DayLog reopenedLog(int day, {int hours = 8, String line = ''}) => DayLog(
+  day: day,
+  hours: hours,
+  line: line,
+  closedOn: null,
+  snapshot: null,
   unlit: const {},
 );
 

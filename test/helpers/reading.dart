@@ -11,8 +11,14 @@ Future<void> expectReadable(
   expect(tester.takeException(), isNull, reason: reason);
   final texts = find.byType(Text);
   for (final element in texts.evaluate()) {
-    // The paragraph is what a Text draws itself with.
-    final paragraph = element.findRenderObject()! as RenderParagraph;
+    // The paragraph is what a Text draws itself with. One with a label of its
+    // own for screen readers keeps it further down.
+    final paragraph = tester.renderObject<RenderParagraph>(
+      find.descendant(
+        of: find.byElementPredicate((other) => other == element),
+        matching: find.byType(RichText),
+      ),
+    );
     final why = '$reason: ${(element.widget as Text).data}';
     final left = paragraph.localToGlobal(Offset.zero).dx;
     expect(left, greaterThanOrEqualTo(0), reason: why);

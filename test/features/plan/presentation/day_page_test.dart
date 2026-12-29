@@ -4,6 +4,7 @@ import 'package:diya/core/theme/app_theme.dart';
 import 'package:diya/core/theme/diya_colors.dart';
 import 'package:diya/core/time/prahar.dart';
 import 'package:diya/features/journey/domain/entities/journey_progress.dart';
+import 'package:diya/features/journey/domain/usecases/reopen_day.dart';
 import 'package:diya/features/plan/presentation/cubits/day_cubit.dart';
 import 'package:diya/features/plan/presentation/pages/day_page.dart';
 import 'package:diya/shared/widgets/diya_field.dart';
@@ -33,18 +34,26 @@ void main() {
   late FakePlanRepository plan;
   late FakeJourneyRepository journey;
   late GlobalKey<NavigatorState> navigator;
+  late int reopenings;
 
   setUpAll(loadFonts);
   setUp(() {
     plan = FakePlanRepository()..deliver();
     journey = FakeJourneyRepository()..deliver(begun(firstDay: 8));
     navigator = GlobalKey();
+    reopenings = 0;
   });
 
   Route<void> route(int day) => MaterialPageRoute(
     builder: (_) => BlocProvider(
-      create: (_) => DayCubit(plan, journey, day),
-      child: DayPage(onBack: () => navigator.currentState!.pop()),
+      create: (_) => DayCubit(plan, journey, ReopenDay(journey), day),
+      child: DayPage(
+        onBack: () => navigator.currentState!.pop(),
+        onReopened: () {
+          reopenings++;
+          navigator.currentState!.pop();
+        },
+      ),
     ),
   );
 
@@ -497,6 +506,127 @@ void main() {
     });
   });
 
+  group('reopening', () {
+    final link = find.text('Reopen this day');
+    final closed = begun(
+      firstDay: 7,
+      logs: {
+        7: closedLog(7, on: 1),
+        8: closedLog(8, on: 2, copy: day8),
+      },
+    );
+
+    testWidgets('is offered below the notes of the last closed day only', (
+      tester,
+    ) async {
+      for (final (day, isOffered) in [
+        (6, false),
+        (7, false),
+        (8, true),
+        (9, false),
+      ]) {
+        await open(tester, day: day, progress: closed);
+        expect(link, isOffered ? findsOneWidget : findsNothing);
+      }
+      await open(tester, progress: closed);
+      expect(
+        tester.getTopLeft(link).dy,
+        greaterThan(tester.getBottomLeft(find.byType(DiyaField)).dy),
+      );
+      final node = tester.getSemantics(link);
+      expect(node, isSemantics(isButton: true, hasTapAction: true));
+      expect(node.rect.height, greaterThanOrEqualTo(48));
+    });
+
+    testWidgets('saves the notes first, then leaves', (tester) async {
+      await open(tester, progress: closed);
+      await tester.enterText(field, 'all of this');
+      await tap(tester, link);
+      expect(journey.saves, [saved('all of this'), (reopened: 8)]);
+      await tester.pumpAndSettle();
+      expect(reopenings, 1);
+      expect(find.text('home'), findsOneWidget);
+    });
+
+    testWidgets('happens once for two taps', (tester) async {
+      final saving = Completer<void>();
+      journey.onSave = () => saving.future;
+      await open(tester, progress: closed);
+      await tester.ensureVisible(link);
+      await tester.tap(link);
+      await tester.tap(link);
+      await tester.pump();
+      await tester.pump();
+      expect(tester.getSemantics(link), isSemantics(isEnabled: false));
+      saving.complete();
+      await tester.pumpAndSettle();
+      expect(journey.saves, [(reopened: 8)]);
+      expect(reopenings, 1);
+    });
+
+    testWidgets('that fails says so, and stays', (tester) async {
+      setScreen(tester, const Size(360, 640));
+      journey.onSave = () async => throw Exception('disk full');
+      await open(tester, progress: closed);
+      await tap(tester, link);
+      expect(journey.saves, [(reopened: 8)]);
+      expect(
+        tester.getSemantics(find.text(_failure)),
+        isSemantics(label: _failure, isLiveRegion: true),
+      );
+      expect(find.text(_failure).hitTestable(), findsOneWidget);
+      expect(reopenings, 0);
+
+      journey.onSave = () async {};
+      await tap(tester, link);
+      expect(reopenings, 1);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('waits until the notes are safe', (tester) async {
+      journey.onSave = () async => throw Exception('disk full');
+      await open(tester, progress: closed);
+      await tester.enterText(field, 'all of this');
+      await tap(tester, link);
+      expect(journey.saves, [saved('all of this')]);
+      expect(find.text(_failure), findsOneWidget);
+      expect(typed(tester), 'all of this');
+      expect(reopenings, 0);
+
+      journey.onSave = () async {};
+      await tap(tester, link);
+      expect(journey.saves.skip(1), [saved('all of this'), (reopened: 8)]);
+      expect(reopenings, 1);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('leaves alone whoever has already gone back', (tester) async {
+      final saving = Completer<void>();
+      journey.onSave = () => saving.future;
+      await open(tester, progress: closed);
+      await tap(tester, link);
+      navigator.currentState!.pop();
+      await tester.pump();
+      saving.complete();
+      await tester.pumpAndSettle();
+      expect(reopenings, 0);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('fits every screen', (tester) async {
+      for (final (size, scale) in screens) {
+        setScreen(tester, size, textScale: scale);
+        journey.onSave = () async => throw Exception('disk full');
+        await open(tester, progress: closed);
+        await tap(tester, link);
+        await expectReadable(tester, size, reason: '$size, $scale times');
+        await tester.ensureVisible(link);
+        await tester.pump();
+        expect(link.hitTestable(), findsOneWidget);
+      }
+    });
+  });
+
   group('the keyboard', () {
     const keyboard = 280.0;
 
@@ -628,8 +758,8 @@ void main() {
             key: UniqueKey(),
             theme: AppTheme.of(Prahar.todi),
             home: BlocProvider(
-              create: (_) => DayCubit(plan, journey, day),
-              child: const DayPage(onBack: _nothing),
+              create: (_) => DayCubit(plan, journey, ReopenDay(journey), day),
+              child: const DayPage(onBack: _nothing, onReopened: _nothing),
             ),
           ),
         );

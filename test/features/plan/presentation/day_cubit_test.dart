@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:diya/features/journey/domain/entities/day_log.dart';
+import 'package:diya/features/journey/domain/usecases/reopen_day.dart';
 import 'package:diya/features/plan/presentation/cubits/day_cubit.dart';
 import 'package:diya/features/plan/presentation/cubits/day_state.dart';
 import 'package:fake_async/fake_async.dart';
@@ -23,7 +23,7 @@ void main() {
   });
 
   DayCubit create([int number = 8]) {
-    final cubit = DayCubit(plan, journey, number);
+    final cubit = DayCubit(plan, journey, ReopenDay(journey), number);
     addTearDown(cubit.close);
     return cubit;
   }
@@ -37,15 +37,6 @@ void main() {
   DayReady ready(DayCubit cubit) => cubit.state as DayReady;
 
   Future<void> broken() async => throw Exception('disk full');
-
-  DayLog reopenedLog(int day) => DayLog(
-    day: day,
-    hours: 8,
-    line: '',
-    closedOn: null,
-    snapshot: null,
-    unlit: const {},
-  );
 
   group('what is shown', () {
     for (final first in ['plan', 'journey']) {
@@ -112,7 +103,13 @@ void main() {
       final cubit = await showing();
       expect(
         cubit.state,
-        DayReady(day: copy, read: {item2}, note: '', isClosed: true),
+        DayReady(
+          day: copy,
+          read: {item2},
+          note: '',
+          isClosed: true,
+          canReopen: true,
+        ),
       );
       expect(cubit.toggleRead(item1), isFalse);
       expect(journey.saves, isEmpty);
@@ -220,7 +217,7 @@ void main() {
     /// Runs [body] in fake time with a cubit that shows Day 8.
     void inTime(void Function(FakeAsync time, DayCubit cubit) body) =>
         fakeAsync((time) {
-          final cubit = DayCubit(plan, journey, 8);
+          final cubit = DayCubit(plan, journey, ReopenDay(journey), 8);
           time.flushMicrotasks();
           body(time, cubit);
           unawaited(cubit.close());

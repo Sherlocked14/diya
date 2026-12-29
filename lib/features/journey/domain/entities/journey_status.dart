@@ -32,6 +32,9 @@ class JourneyStatus extends Equatable {
 
   final AppDate finishDate;
 
+  /// Whether [day] is the one that is open.
+  bool isOpen(int day) => !isResting && !isComplete && day == position;
+
   @override
   List<Object?> get props => [
     position,
