@@ -8,6 +8,7 @@ import 'package:diya/features/record/presentation/cubits/backup_state.dart';
 import 'package:diya/features/record/presentation/cubits/record_cubit.dart';
 import 'package:diya/features/record/presentation/cubits/record_state.dart';
 import 'package:diya/features/record/presentation/widgets/diary_entry_tile.dart';
+import 'package:diya/features/record/presentation/widgets/hours_chart.dart';
 import 'package:diya/features/record/presentation/widgets/restore_question.dart';
 import 'package:diya/shared/widgets/content_width.dart';
 import 'package:diya/shared/widgets/diya_link.dart';
@@ -86,6 +87,15 @@ class _Record extends StatelessWidget {
                         _summary,
                         style: text.body.copyWith(color: context.colors.soft),
                       ),
+                      if (entries.isNotEmpty) ...[
+                        const SizedBox(height: Space.l),
+                        HoursChart(
+                          hours: {
+                            for (final entry in entries) entry.day: entry.hours,
+                          },
+                          totalDays: state.status.totalDays,
+                        ),
+                      ],
                       const SizedBox(height: Space.m),
                       for (final entry in entries)
                         DiaryEntryTile(
@@ -132,28 +142,42 @@ class _Record extends StatelessWidget {
 class _BackupLinks extends StatelessWidget {
   const new();
 
+  /// A message makes the page lower, which would hide the links under it.
+  void _keepInSight(BuildContext context) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        Scrollable.ensureVisible(
+          context,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        );
+      });
+
   @override
-  Widget build(BuildContext context) {
-    final gold = context.colors.gold;
-    final cubit = context.watch<BackupCubit>();
-    final isIdle = cubit.state is BackupIdle;
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      spacing: Space.l,
-      children: [
-        DiyaLink(
-          label: 'Export a backup',
-          lineColor: gold,
-          onPressed: isIdle ? cubit.export : null,
-        ),
-        DiyaLink(
-          label: 'Restore',
-          lineColor: gold,
-          onPressed: isIdle ? cubit.choose : null,
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => BlocConsumer<BackupCubit, BackupState>(
+    listenWhen: (_, state) => state is BackupIdle && state.message != null,
+    listener: (context, _) => _keepInSight(context),
+    builder: (context, state) {
+      final gold = context.colors.gold;
+      final cubit = context.read<BackupCubit>();
+      final isIdle = state is BackupIdle;
+      return Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: Space.l,
+        children: [
+          DiyaLink(
+            label: 'Export a backup',
+            lineColor: gold,
+            onPressed: isIdle ? cubit.export : null,
+          ),
+          DiyaLink(
+            label: 'Restore',
+            lineColor: gold,
+            onPressed: isIdle ? cubit.choose : null,
+          ),
+        ],
+      );
+    },
+  );
 }
 
 class _BackupMessage extends StatelessWidget {

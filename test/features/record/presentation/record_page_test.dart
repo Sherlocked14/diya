@@ -13,6 +13,7 @@ import 'package:diya/features/record/presentation/cubits/backup_cubit.dart';
 import 'package:diya/features/record/presentation/cubits/record_cubit.dart';
 import 'package:diya/features/record/presentation/pages/record_page.dart';
 import 'package:diya/features/record/presentation/widgets/diary_entry_tile.dart';
+import 'package:diya/features/record/presentation/widgets/hours_chart.dart';
 import 'package:diya/shared/widgets/diya_button.dart';
 import 'package:diya/shared/widgets/pressable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -188,6 +189,20 @@ void main() {
     });
   });
 
+  testWidgets('the chart has the closed days, and is not there before one', (
+    tester,
+  ) async {
+    await open(tester, begun());
+    expect(find.byType(HoursChart), findsNothing);
+    await open(
+      tester,
+      begun(logs: {...two().logs, 6: reopenedLog(6, hours: 12)}),
+    );
+    final chart = tester.widget<HoursChart>(find.byType(HoursChart));
+    expect(chart.hours, {4: 9, 5: 8});
+    expect(chart.totalDays, 23);
+  });
+
   group('the diary', () {
     testWidgets('is newest first, with the lines', (tester) async {
       await open(tester, two());
@@ -357,6 +372,24 @@ void main() {
       expect(find.text('Damaged.'), findsNothing);
     });
 
+    testWidgets('after a refusal the way to try again is still in sight', (
+      tester,
+    ) async {
+      backups.onCheck = () async => const Err('Damaged.');
+      for (final (size, scale) in screens) {
+        setScreen(tester, size, textScale: scale);
+        await open(tester, all(line: 'A line'));
+        await tap(tester, find.text('Restore'));
+        for (final text in ['Restore', 'Damaged.']) {
+          expect(
+            find.text(text).hitTestable(),
+            findsOneWidget,
+            reason: '$text, $size, $scale times',
+          );
+        }
+      }
+    });
+
     testWidgets('the question does not move when motion is reduced', (
       tester,
     ) async {
@@ -381,6 +414,7 @@ void main() {
         [
           '17 hours so far',
           '2 days closed. On time.',
+          'Hours of each closed day, from 8 to 9.',
           'Day 5. ${planDay(5).title}. 8 hours.',
           'Day 4. ${planDay(4).title}. 9 hours. It works.',
           'Export a backup',
