@@ -48,8 +48,12 @@ void main() {
     await settle(tester);
   }
 
-  /// Opens the app on day 4, two days in.
-  Future<void> launch(WidgetTester tester, {GoalsRepository? goals}) async {
+  /// Opens the app on [day], the first day of the journey.
+  Future<void> launch(
+    WidgetTester tester, {
+    int day = 4,
+    GoalsRepository? goals,
+  }) async {
     setScreen(tester, const Size(400, 800));
     await tester.runAsync(() async {
       await configureOffline();
@@ -58,7 +62,7 @@ void main() {
         getIt.registerSingleton(goals);
       }
       await getIt<JourneyRepository>().start(
-        firstDay: 4,
+        firstDay: day,
         on: const AppDate(2027, 1, 1),
       );
     });
@@ -101,6 +105,12 @@ void main() {
     await tester.pump();
     expect(find.text('Twenty-three days'), findsOneWidget);
     expect(tester.getTopLeft(find.byType(PlanPage)).dx, lessThan(400));
+    // The list is there before it is shown, while it looks for its place.
+    final list = find.descendant(
+      of: find.byType(PlanPage),
+      matching: find.byType(Opacity),
+    );
+    expect(tester.widget<Opacity>(list.first).opacity, 1);
     await finger.up();
     await settle(tester);
     expectOpen(tester, TodayPage, 'Today');
@@ -159,6 +169,25 @@ void main() {
     await settle(tester);
     expectOpen(tester, GoalsPage, 'Goals');
     expect(tester.getSize(find.byType(GoalsPage)).width, 800);
+  });
+
+  testApp('Plan finds its day after the phone was turned on Record', (
+    tester,
+  ) async {
+    final openDay = find.textContaining('Open now', findRichText: true);
+    await launch(tester, day: 12);
+    setScreen(tester, const Size(800, 400));
+    await settle(tester);
+    await tap(tester, find.text('Plan'));
+    final place = tester.getTopLeft(openDay);
+
+    setScreen(tester, const Size(400, 800));
+    await settle(tester);
+    await tap(tester, find.text('Record'));
+    setScreen(tester, const Size(800, 400));
+    await settle(tester);
+    await tap(tester, find.text('Plan'));
+    expect(tester.getTopLeft(openDay), place);
   });
 
   testApp('a tab that cannot be read does not stop the others', (tester) async {

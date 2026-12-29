@@ -33,6 +33,9 @@ class _TabPagesState extends State<TabPages> {
   /// built, so that they do not hold it up.
   bool _isDrawn = false;
 
+  /// The tab that was last told of, until it is open.
+  int? _told;
+
   @override
   void initState() {
     super.initState();
@@ -50,7 +53,14 @@ class _TabPagesState extends State<TabPages> {
   @override
   void didUpdateWidget(TabPages old) {
     super.didUpdateWidget(old);
-    if (_pages.page?.round() != widget.current) {
+    if (widget.current == old.current) return;
+    final isOwn = widget.current == _told;
+    _told = null;
+    if (_pages.page?.round() == widget.current) return;
+    if (isOwn) {
+      // The finger has gone back meanwhile. A jump would tear the page from it.
+      _tellAfterFrame();
+    } else {
       _pages.jumpToPage(widget.current);
     }
   }
@@ -61,13 +71,15 @@ class _TabPagesState extends State<TabPages> {
     super.dispose();
   }
 
-  /// Runs once the frame has ended. By then a tab that was tapped during the
-  /// swipe has been opened, and the swipe must not undo that.
-  void _tell() {
+  /// By the end of the frame a tab that was tapped during the swipe has been
+  /// opened, and the swipe must not undo that.
+  void _tellAfterFrame() => WidgetsBinding.instance.addPostFrameCallback((_) {
     if (!mounted) return;
     final page = _pages.page!.round();
-    if (page != widget.current) widget.onSwiped(page);
-  }
+    if (page == widget.current || page == _told) return;
+    _told = page;
+    widget.onSwiped(page);
+  });
 
   @override
   Widget build(BuildContext context) => PageView(
@@ -77,8 +89,7 @@ class _TabPagesState extends State<TabPages> {
     physics: MediaQuery.disableAnimationsOf(context)
         ? const _StillPagePhysics()
         : null,
-    onPageChanged: (_) =>
-        WidgetsBinding.instance.addPostFrameCallback((_) => _tell()),
+    onPageChanged: (_) => _tellAfterFrame(),
     children: [
       for (final (i, child) in widget.children.indexed)
         _Tab(isOpen: i == widget.current, child: child),

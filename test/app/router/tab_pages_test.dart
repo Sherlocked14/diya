@@ -103,6 +103,27 @@ void main() {
     expectFills(tester, 0);
   });
 
+  testWidgets('a finger that wavers at halfway keeps its hold', (tester) async {
+    await open(tester);
+    await tester.pumpAndSettle();
+    final finger = await drag(tester, -190);
+    // Over halfway and back again before the new tab has been opened.
+    await finger.moveBy(const Offset(-20, 0));
+    await tester.pump();
+    await finger.moveBy(const Offset(20, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(pageAt(0)).dx, -190);
+    expect(told, [1, 0]);
+    expect(current.value, 0);
+
+    await finger.moveBy(const Offset(90, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(pageAt(0)).dx, -100);
+    await finger.up();
+    await tester.pumpAndSettle();
+    expectFills(tester, 0);
+  });
+
   testWidgets('letting go early goes back', (tester) async {
     await open(tester);
     await tester.pumpAndSettle();
@@ -216,6 +237,18 @@ void main() {
     expect(find.bySemanticsLabel('Page 1'), findsNothing);
     await finger.up();
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('only the open tab moves', (tester) async {
+    await open(tester);
+    await tester.pumpAndSettle();
+    bool moves(int i) => TickerMode.valuesOf(
+      tester.element(find.text('Page $i', skipOffstage: false)),
+    ).enabled;
+    expect((moves(0), moves(1)), (true, false));
+    current.value = 1;
+    await tester.pumpAndSettle();
+    expect((moves(0), moves(1)), (false, true));
   });
 
   testWidgets('a field loses the focus when its tab is left', (tester) async {
