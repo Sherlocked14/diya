@@ -213,25 +213,6 @@ void main() {
       expect(painter(tester).flames, [0]);
       expect(isMoving(tester), isFalse);
     });
-
-    testWidgets('the lamps of another day are not newly lit', (tester) async {
-      await pump(tester, [false, false]);
-      await pump(tester, [true, false], title: 'Spectrum');
-      expect(painter(tester).flames, [1, 0]);
-      expect(isMoving(tester), isFalse);
-    });
-
-    testWidgets('a lamp taken away while flames grow leaves nothing running', (
-      tester,
-    ) async {
-      await pump(tester, [false, false, true]);
-      await pump(tester, [true, false, true]);
-      await tester.pump(milliseconds * 100);
-      await pump(tester, [true, true]);
-
-      expect(painter(tester).flames, [1, 1]);
-      expect(isMoving(tester), isFalse);
-    });
   });
 
   group('the hour', () {

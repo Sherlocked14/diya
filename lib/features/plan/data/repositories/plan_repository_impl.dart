@@ -11,6 +11,7 @@ import 'package:diya/features/plan/domain/repositories/plan_repository.dart';
 class PlanRepositoryImpl implements PlanRepository {
   new(this._asset, this._cache, this._remote);
 
+  /// How long the cache may take to read or write a plan.
   static const _maxCacheWait = Duration(seconds: 2);
 
   final PlanAssetSource _asset;
@@ -19,6 +20,9 @@ class PlanRepositoryImpl implements PlanRepository {
   final _changes = StreamController<Plan>.broadcast();
   Plan? _current;
   bool _isRefreshing = false;
+
+  /// Ends when every write so far has ended.
+  Future<void> _written = Future.value();
 
   @override
   Stream<Plan> watch() => Stream.multi((listener) {
@@ -84,9 +88,12 @@ class PlanRepositoryImpl implements PlanRepository {
     }
   }
 
+  /// Writes take turns, so that a slow one never replaces a newer plan.
   Future<void> _keep(String text) async {
+    final write = _written.then((_) => _cache.write(text));
+    _written = write.then((_) {}, onError: (_) {});
     try {
-      await _cache.write(text);
+      await write.timeout(_maxCacheWait);
     } on Object {
       // The plan is still good until the app closes, and is downloaded again
       // after that.

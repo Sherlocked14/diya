@@ -15,8 +15,12 @@ class FakeNetwork implements HttpClientAdapter {
 
   int closes = 0;
 
+  /// Runs when the app asks for that.
+  void Function() onCreate = () {};
+
   Dio createDio() {
     made++;
+    onCreate();
     return Dio()..httpClientAdapter = this;
   }
 

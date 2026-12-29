@@ -30,9 +30,13 @@ void main() {
   });
 
   /// A new start of the app, with [bundle] inside it.
-  PlanRepositoryImpl start({String? bundle, PlanFileCache? files}) {
+  PlanRepositoryImpl start({
+    String? bundle,
+    PlanFileCache? files,
+    AssetBundle? assets,
+  }) {
     final repository = PlanRepositoryImpl(
-      PlanAssetSource(_TextBundle(bundle ?? planText(1))),
+      PlanAssetSource(assets ?? _TextBundle(bundle ?? planText(1))),
       files ?? cache,
       PlanRemoteSource(network.createDio),
     );
@@ -125,6 +129,19 @@ void main() {
       cache.saved = planText(2);
       await loaded(bundle: 'not a plan');
       expect(revisions(), [2]);
+    });
+
+    test('nor does one that throws an error', () async {
+      cache.saved = planText(2);
+      await start(assets: _BrokenBundle()).load();
+      await pumpEventQueue();
+      expect(revisions(), [2]);
+    });
+
+    test('an error from the cache falls back to the bundled plan', () async {
+      cache.onRead = () => throw StateError('broken');
+      await loaded();
+      expect(revisions(), [1]);
     });
 
     test('a broken bundle and a damaged cache are an error', () async {
@@ -255,6 +272,78 @@ void main() {
       expect(revisions(), [1]);
     });
 
+    test('a plan after one that could not be kept is kept', () async {
+      cache.onWrite = () async => throw _full;
+      final repository = await loaded();
+      network.serve(planText(2));
+      await repository.refresh();
+      cache.onWrite = () async {};
+      network.serve(planText(3));
+      await repository.refresh();
+      expect(cache.saved, planText(3));
+    });
+
+    test('an error while keeping it is no different', () async {
+      cache.onWrite = () => throw StateError('broken');
+      final repository = await loaded();
+      network.serve(planText(2));
+      await repository.refresh();
+      await pumpEventQueue();
+      expect(revisions(), [1, 2]);
+      expect(errors, isEmpty);
+    });
+
+    test('an error while downloading is forgotten', () async {
+      final repository = await loaded();
+      // Dio would turn an error of its own into an exception.
+      network.onCreate = () => throw StateError('broken');
+      await repository.refresh();
+      await pumpEventQueue();
+      expect(revisions(), [1]);
+      expect(errors, isEmpty);
+    });
+
+    test('keeping a plan holds it back for two seconds at most, and stops no '
+        'later refresh', () {
+      fakeAsync((async) {
+        cache.onWrite = () => Completer<void>().future;
+        final repository = start();
+        unawaited(repository.load());
+        async.flushMicrotasks();
+        network.serve(planText(2));
+        unawaited(repository.refresh());
+        async.elapse(const Duration(milliseconds: 1999));
+        expect(revisions(), [1]);
+        async.elapse(const Duration(milliseconds: 1));
+        expect(revisions(), [1, 2]);
+
+        network.serve(planText(3));
+        unawaited(repository.refresh());
+        async.elapse(const Duration(seconds: 2));
+        expect(revisions(), [1, 2, 3]);
+      });
+    });
+
+    test('a slow write never replaces a newer plan', () {
+      fakeAsync((async) {
+        final slow = Completer<void>();
+        cache.onWrite = () => slow.future;
+        final repository = start();
+        unawaited(repository.load());
+        async.flushMicrotasks();
+        for (final revision in [2, 3]) {
+          network.serve(planText(revision));
+          unawaited(repository.refresh());
+          async.elapse(const Duration(seconds: 2));
+          cache.onWrite = () async {};
+        }
+        expect(revisions(), [1, 2, 3]);
+        slow.complete();
+        async.flushMicrotasks();
+        expect(cache.saved, planText(3));
+      });
+    });
+
     test('two at once are one', () async {
       final answer = Completer<ResponseBody>();
       network.answer = () => answer.future;
@@ -314,6 +403,15 @@ class _MemoryCache implements PlanFileCache {
     await onWrite();
     saved = json;
   }
+}
+
+class _BrokenBundle extends CachingAssetBundle {
+  @override
+  Future<ByteData> load(String key) => throw StateError('broken');
+
+  @override
+  Future<String> loadString(String key, {bool cache = true}) =>
+      throw StateError('broken');
 }
 
 class _TextBundle extends CachingAssetBundle {
