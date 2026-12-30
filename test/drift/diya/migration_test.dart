@@ -45,7 +45,8 @@ void main() {
     expect(await rawTables(db), {...tables, 'sittings': isEmpty});
   });
 
-  test('an upgrade that is cut short can be finished later', () async {
+  test('an upgrade that is cut short leaves nothing, and can be finished '
+      'later', () async {
     final schema = await verifier.schemaAt(1);
     Future<void> open() async {
       final db = AppDatabase(schema.newConnection());
@@ -59,6 +60,12 @@ void main() {
     // Stands in the way of the last thing the upgrade makes.
     schema.rawDatabase.execute('CREATE TABLE one_unstopped_sitting (x)');
     await expectLater(open(), throwsMessage('one_unstopped_sitting'));
+    expect(
+      schema.rawDatabase.select(
+        "SELECT name FROM sqlite_master WHERE name = 'sittings'",
+      ),
+      isEmpty,
+    );
     schema.rawDatabase.execute('DROP TABLE one_unstopped_sitting');
     await open();
   });

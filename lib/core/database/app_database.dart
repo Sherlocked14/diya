@@ -32,7 +32,7 @@ class AppDatabase extends _$AppDatabase {
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    // All or nothing. Android may stop the app halfway, and a table that is
+    // All or nothing. Android may stop the app halfway, and an index that is
     // already there would keep the database from ever opening again.
     onUpgrade: (m, from, to) => transaction(
       () => stepByStep(
