@@ -34,6 +34,7 @@ class MainActivity : FlutterActivity() {
     override fun onResume() {
         super.onResume()
         LotusBell.isAppInFront = true
+        bell.clearSeen()
     }
 
     override fun onPause() {
@@ -77,7 +78,10 @@ class MainActivity : FlutterActivity() {
             )
             "cancel" -> bell.cancel()
             "ask" -> askToNotify()
-            "mute" -> LotusBell.muted = BellPlace.of(call.arguments as Map<*, *>)
+            "mute" -> {
+                LotusBell.muted = BellPlace.of(call.arguments as Map<*, *>)
+                bell.clearSeen()
+            }
             "unmute" -> {
                 // Another lotus may have taken its place already.
                 val place = BellPlace.of(call.arguments as Map<*, *>)

@@ -14,6 +14,9 @@ import android.os.Build
 
 /** The lotus that a bell rings for. */
 data class BellPlace(val day: Int, val targetId: String) {
+    /** Tells its notification from that of another lotus. */
+    val tag get() = "$day/$targetId"
+
     fun writeTo(intent: Intent): Intent = intent.putExtra(DAY, day).putExtra(TARGET, targetId)
 
     fun toMap() = mapOf(DAY to day, TARGET to targetId)
@@ -46,8 +49,8 @@ class LotusBell(private val context: Context) {
             .putExtra(TITLE, title)
             .putExtra(TEXT, text)
         val alarm = alarm(intent)
-        // Android 12 lets only the owner allow exact alarms, in its settings.
-        // The bell may then be some minutes late.
+        // On Android 12 this would need one more permission. The bell can come
+        // late there, by up to an hour for the longest sittings.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
             alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, alarm)
         } else {
@@ -58,7 +61,12 @@ class LotusBell(private val context: Context) {
     /** Also takes away what the last bell has shown. */
     fun cancel() {
         alarms.cancel(alarm(Intent(context, BellReceiver::class.java)))
-        notifications.cancel(NOTIFICATION)
+        notifications.cancelAll()
+    }
+
+    /** Takes away the news of the lotus that the owner is looking at. */
+    fun clearSeen() {
+        muted?.let { notifications.cancel(it.tag, NOTIFICATION) }
     }
 
     fun ring(intent: Intent) {
@@ -66,6 +74,7 @@ class LotusBell(private val context: Context) {
         if (isAppInFront && place == muted) return
         // Without the owner's leave, Android shows nothing.
         notifications.notify(
+            place.tag,
             NOTIFICATION,
             builder()
                 .setSmallIcon(R.drawable.ic_lotus)
