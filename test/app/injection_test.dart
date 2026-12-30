@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:diya/app/injection.dart';
 import 'package:diya/core/database/app_database.dart';
 import 'package:diya/core/result/result.dart';
+import 'package:diya/core/screen/screen_awake.dart';
 import 'package:diya/core/time/app_date.dart';
 import 'package:diya/features/goals/domain/repositories/goals_repository.dart';
 import 'package:diya/features/journey/domain/repositories/journey_repository.dart';
@@ -43,6 +44,7 @@ void main() {
     expect(getIt<GoalsRepository>(), same(getIt<GoalsRepository>()));
     expect(getIt<BackupRepository>(), same(getIt<BackupRepository>()));
     expect(getIt<BackupExchange>(), same(getIt<BackupExchange>()));
+    expect(getIt<ScreenAwake>(), same(getIt<ScreenAwake>()));
     expect(await getIt<JourneyRepository>().watch().first, isNull);
   });
 
