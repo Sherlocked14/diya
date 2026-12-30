@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android draws it in one colour, small, beside the words of the bell. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,3.5C9.2,7 8.6,12 12,17.5C15.4,12 14.8,7 12,3.5Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6.2,6.8C5.4,11.6 7,15.6 10.6,18C8.4,14.4 7.6,11 8.2,8.4C7.6,7.8 7,7.2 6.2,6.8Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M17.8,6.8C18.6,11.6 17,15.6 13.4,18C15.6,14.4 16.4,11 15.8,8.4C16.4,7.8 17,7.2 17.8,6.8Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M1.8,11.6C2.8,16.6 6.8,19.8 12,19.8C17.2,19.8 21.2,16.6 22.2,11.6C21,11.8 19.8,12.2 18.8,12.8C17.4,16.2 15,18.4 12,18.6C9,18.4 6.6,16.2 5.2,12.8C4.2,12.2 3,11.8 1.8,11.6Z" />
+</vector>

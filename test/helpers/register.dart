@@ -1,4 +1,5 @@
 import 'package:diya/app/injection.dart';
+import 'package:diya/core/bell/bell.dart';
 import 'package:diya/core/screen/screen_awake.dart';
 import 'package:diya/features/goals/domain/repositories/goals_repository.dart';
 import 'package:diya/features/journey/domain/repositories/journey_repository.dart';
@@ -13,6 +14,7 @@ import 'package:diya/features/record/domain/repositories/backup_exchange.dart';
 import 'package:diya/features/record/domain/repositories/backup_repository.dart';
 
 import 'backup.dart';
+import 'fake_bell.dart';
 import 'fake_goals_repository.dart';
 import 'fake_screen_awake.dart';
 import 'fake_sitting_repository.dart';
@@ -34,6 +36,7 @@ void registerWith({
     sittings ?? (FakeSittingRepository()..deliver([])),
   )
   ..registerSingleton<ScreenAwake>(FakeScreenAwake())
+  ..registerSingleton<Bell>(FakeBell())
   ..registerSingleton(StartJourney(journey))
   ..registerSingleton(CloseDay(plan, journey))
   ..registerSingleton(BeginNextDay(plan, journey))

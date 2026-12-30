@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:diya/core/bell/bell.dart';
+import 'package:diya/core/bell/bell_impl.dart';
 import 'package:diya/core/database/app_database.dart';
 import 'package:diya/core/screen/screen_awake.dart';
 import 'package:diya/core/screen/screen_awake_impl.dart';
@@ -84,7 +86,8 @@ Future<void> configureDependencies({
       () => BackupRepositoryImpl(getIt(), temporaryFolder),
     )
     ..registerLazySingleton<BackupExchange>(createExchange)
-    ..registerLazySingleton<ScreenAwake>(ScreenAwakeImpl.new);
+    ..registerLazySingleton<ScreenAwake>(ScreenAwakeImpl.new)
+    ..registerLazySingleton<Bell>(BellImpl.new);
 }
 
 /// Forgets every object made so far, so that a new try holds nothing from the

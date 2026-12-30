@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:diya/app/injection.dart';
+import 'package:diya/core/bell/bell.dart';
 import 'package:diya/core/database/app_database.dart';
 import 'package:diya/core/result/result.dart';
 import 'package:diya/core/screen/screen_awake.dart';
@@ -45,6 +46,7 @@ void main() {
     expect(getIt<BackupRepository>(), same(getIt<BackupRepository>()));
     expect(getIt<BackupExchange>(), same(getIt<BackupExchange>()));
     expect(getIt<ScreenAwake>(), same(getIt<ScreenAwake>()));
+    expect(getIt<Bell>(), same(getIt<Bell>()));
     expect(await getIt<JourneyRepository>().watch().first, isNull);
   });
 
