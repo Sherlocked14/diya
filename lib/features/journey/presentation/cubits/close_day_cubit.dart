@@ -40,10 +40,10 @@ class CloseDayCubit extends Cubit<CloseDayState> {
 
   Plan? _plan;
   JourneyProgress? _progress;
-
-  /// The first that came. Later ones are left for the next visit, because the
-  /// hours must not change under the owner's finger.
   List<Sitting>? _all;
+
+  /// Worked out once, because the hours must not change under the owner's
+  /// finger.
   int? _minutesSat;
 
   /// The day shown, once it is known.
@@ -125,19 +125,17 @@ class CloseDayCubit extends Cubit<CloseDayState> {
       _show();
     }, onError: _keepLast);
     _sittingChanges = _sittings.watch().listen(
-      _keepFirst,
+      (sittings) {
+        _all = sittings;
+        _show();
+      },
       onError: (Object error, StackTrace stackTrace) {
         addError(error, stackTrace);
         // The day can be closed without them.
-        _keepFirst(const []);
+        _all ??= const [];
+        _show();
       },
     );
-  }
-
-  void _keepFirst(List<Sitting> sittings) {
-    if (_all != null) return;
-    _all = sittings;
-    _show();
   }
 
   void _keepLast(Object error, StackTrace stackTrace) {
