@@ -9,7 +9,10 @@ import 'package:diya/features/goals/data/datasources/goals_local_data_source.dar
 import 'package:diya/features/goals/data/repositories/goals_repository_impl.dart';
 import 'package:diya/features/goals/domain/entities/goal_repeat.dart';
 import 'package:diya/features/journey/data/datasources/journey_local_data_source.dart';
+import 'package:diya/features/journey/data/datasources/sitting_local_data_source.dart';
 import 'package:diya/features/journey/data/repositories/journey_repository_impl.dart';
+import 'package:diya/features/journey/data/repositories/sitting_repository_impl.dart';
+import 'package:diya/features/journey/domain/entities/sitting.dart';
 import 'package:diya/features/journey/domain/usecases/begin_next_day.dart';
 import 'package:diya/features/journey/domain/usecases/close_day.dart';
 import 'package:diya/features/journey/domain/usecases/reopen_day.dart';
@@ -18,10 +21,11 @@ import 'package:diya/features/plan/data/plan_day_codec_impl.dart';
 import 'package:diya/features/record/domain/entities/backup.dart';
 import 'package:diya/features/record/domain/repositories/backup_exchange.dart';
 import 'package:diya/features/record/domain/repositories/backup_repository.dart';
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_repositories.dart';
+
+const _length = Duration(minutes: 45);
 
 typedef RawTables = Map<String, List<Map<String, Object?>>>;
 
@@ -49,6 +53,7 @@ class StoredJourney {
     JourneyLocalDataSource(db),
     const PlanDayCodecImpl(),
   );
+  late final sittings = SittingRepositoryImpl(SittingLocalDataSource(db));
   late final goals = GoalsRepositoryImpl(GoalsLocalDataSource(db));
   late final closeDay = CloseDay(plan, journey);
   late final beginNextDay = BeginNextDay(plan, journey);
@@ -70,23 +75,10 @@ class StoredJourney {
       now = DateTime(2027, 1, 6, 20);
       await closeDay(day: 6, hours: 7, line: 'Again');
       await reopenDay(6);
-      for (final (before, stoppedAt) in [
-        (0, now.add(const Duration(minutes: 30))),
-        (30 * 60, null),
-      ]) {
-        await db
-            .into(db.sittings)
-            .insert(
-              SittingsCompanion.insert(
-                day: 6,
-                targetId: 'd06-build',
-                beganAt: now,
-                minutes: 45,
-                secondsBefore: before,
-                stoppedAt: Value(stoppedAt),
-              ),
-            );
-      }
+      await sittings.begin(day: 6, targetId: 'd06-build', length: _length);
+      now = DateTime(2027, 1, 6, 20, 30);
+      await sittings.pause();
+      await sittings.goOn(day: 6, targetId: 'd06-build');
       await goals.add('Walk', GoalRepeat.daily, const AppDate(2027, 1, 4));
       await goals.add('Call home', GoalRepeat.once, const AppDate(2027, 1, 5));
       await goals.setTicked(1, const AppDate(2027, 1, 4), ticked: true);
@@ -118,7 +110,7 @@ class StoredJourney {
         final closed = progress.closedOn.keys.toList()..sort();
         final open = closed.isEmpty ? progress.firstDay : closed.last + 1;
         final day = 1 + random.nextInt(23);
-        switch (random.nextInt(12)) {
+        switch (random.nextInt(16)) {
           case 0 || 1 || 2:
             if (open > 23) break;
             await closeDay(day: open, hours: random.nextInt(17), line: text());
@@ -141,11 +133,24 @@ class StoredJourney {
               GoalRepeat.values[random.nextInt(2)],
               today(),
             );
+          case 10 || 11:
+            await sittings.begin(
+              day: day,
+              targetId: 'target-$day',
+              length: Duration(minutes: 1 + random.nextInt(240)),
+            );
+          case 12:
+            await sittings.pause();
+          case 13:
+            final all = await sittings.watch().first;
+            if (all.isEmpty) break;
+            final Sitting(:day, :targetId) = all[random.nextInt(all.length)];
+            await sittings.goOn(day: day, targetId: targetId);
           case final choice:
             final all = await goals.watch().first;
             if (all.isEmpty) break;
             final id = all[random.nextInt(all.length)].id;
-            choice == 10
+            choice == 14
                 ? await goals.setTicked(id, today(), ticked: random.nextBool())
                 : await goals.remove(id, today());
         }
@@ -201,7 +206,7 @@ class StoredJourney {
               }
               final goal = 1 + random.nextInt(4);
               try {
-                await switch (random.nextInt(14)) {
+                await switch (random.nextInt(17)) {
                   0 ||
                   1 ||
                   2 ||
@@ -212,6 +217,13 @@ class StoredJourney {
                   9 => journey.setLit(near(), 'a', lit: random.nextBool()),
                   10 => goals.add('Goal', GoalRepeat.daily, today),
                   11 => goals.setTicked(goal, today, ticked: random.nextBool()),
+                  12 => sittings.begin(
+                    day: near(),
+                    targetId: 'a',
+                    length: _length,
+                  ),
+                  13 => sittings.goOn(day: near(), targetId: 'a'),
+                  14 => sittings.pause(),
                   _ => goals.remove(goal, today),
                 };
               } on Object {

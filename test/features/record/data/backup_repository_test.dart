@@ -661,6 +661,15 @@ void main() {
       expect(await repositoryOf(target).restore(backup), isA<Err<void>>());
     });
 
+    test('a sitting that was running has ended after days', () async {
+      await repositoryOf(target).restore(backup);
+      final last = (await StoredJourney(target).sittings.watch().first).last;
+      final later = last.beganAt.add(const Duration(days: 3));
+      expect(last.stoppedAt, isNull);
+      expect(last.isRunningAt(later), isFalse);
+      expect(last.timeAt(later), const Duration(minutes: 15));
+    });
+
     test('one from before there were sittings has none', () async {
       final file = File('test/fixtures/backup_v1.json');
       final json = jsonDecode(file.readAsStringSync()) as Json;

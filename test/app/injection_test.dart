@@ -7,6 +7,7 @@ import 'package:diya/core/result/result.dart';
 import 'package:diya/core/time/app_date.dart';
 import 'package:diya/features/goals/domain/repositories/goals_repository.dart';
 import 'package:diya/features/journey/domain/repositories/journey_repository.dart';
+import 'package:diya/features/journey/domain/repositories/sitting_repository.dart';
 import 'package:diya/features/plan/domain/plan_day_codec.dart';
 import 'package:diya/features/plan/domain/repositories/plan_repository.dart';
 import 'package:diya/features/record/domain/repositories/backup_exchange.dart';
@@ -38,6 +39,7 @@ void main() {
     expect(getIt<PlanDayCodec>(), same(getIt<PlanDayCodec>()));
     expect(getIt<PlanRepository>(), same(getIt<PlanRepository>()));
     expect(getIt<JourneyRepository>(), same(getIt<JourneyRepository>()));
+    expect(getIt<SittingRepository>(), same(getIt<SittingRepository>()));
     expect(getIt<GoalsRepository>(), same(getIt<GoalsRepository>()));
     expect(getIt<BackupRepository>(), same(getIt<BackupRepository>()));
     expect(getIt<BackupExchange>(), same(getIt<BackupExchange>()));
