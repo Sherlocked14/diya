@@ -557,6 +557,10 @@ void main() {
         'a sitting with $seconds seconds before ${seconds.runtimeType}': (
           json,
         ) => row(json, 'sittings')['seconds_before'] = seconds,
+      for (final year in ['0000', '1899', '3000', '9999'])
+        for (final column in ['began_at', 'stopped_at'])
+          'a sitting with $column in $year': (json) =>
+              row(json, 'sittings')[column] = '$year-06-01T10:00:00.000Z',
       'a sitting numbered too high': (json) =>
           row(json, 'sittings')['id'] = 1000000003,
       'a sitting numbered 0': (json) => row(json, 'sittings')['id'] = 0,

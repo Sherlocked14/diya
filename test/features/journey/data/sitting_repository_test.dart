@@ -197,6 +197,11 @@ void main() {
       );
     });
 
+    test('does nothing for the same lamp on another day', () async {
+      await doAt(at(90), () => repo.goOn(day: 9, targetId: _build));
+      expect(await all(), hasLength(1));
+    });
+
     test('does nothing for a lamp without a sitting', () async {
       await goOn(at(90), _practise);
       expect(await all(), hasLength(1));

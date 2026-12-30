@@ -68,6 +68,36 @@ void main() {
     );
   });
 
+  test('a first launch that is cut short leaves nothing, and can be finished '
+      'later', () async {
+    // Stands in the way of the last thing that is made.
+    final first = AppDatabase(
+      NativeDatabase(
+        file,
+        setup: (raw) => raw.execute('CREATE TABLE one_unstopped_sitting (x)'),
+      ),
+    );
+    await expectLater(
+      first.select(first.sittings).get(),
+      throwsMessage('one_unstopped_sitting'),
+    );
+    await first.close();
+
+    late final Iterable<Object?> left;
+    final second = AppDatabase(
+      NativeDatabase(
+        file,
+        setup: (raw) {
+          raw.execute('DROP TABLE one_unstopped_sitting');
+          left = raw.select('SELECT name FROM sqlite_master').toList();
+        },
+      ),
+    );
+    addTearDown(second.close);
+    expect(await second.select(second.sittings).get(), isEmpty);
+    expect(left, isEmpty);
+  });
+
   test('a sitting goes on while the app is closed', () async {
     SittingRepository sittingsIn(AppDatabase db) =>
         SittingRepositoryImpl(SittingLocalDataSource(db));

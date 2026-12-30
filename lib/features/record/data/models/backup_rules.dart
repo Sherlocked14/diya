@@ -62,10 +62,10 @@ const Map<String, _Table> _tables = {
       'id': _isNumber,
       'day': _isDay,
       'target_id': _isText,
-      'began_at': _isMoment,
+      'began_at': _isSittingMoment,
       'minutes': _isLength,
       'seconds_before': _isInt,
-      'stopped_at': _isMomentOrNull,
+      'stopped_at': _isSittingMomentOrNull,
     },
   ),
 };
@@ -204,6 +204,17 @@ bool _isMoment(Object? value) =>
     isTime(value.replaceFirst(_zone, ''));
 
 bool _isMomentOrNull(Object? value) => value == null || _isMoment(value);
+
+/// The end of a sitting is worked out from its beginning and stored in this
+/// phone's zone. A year at either edge could end up as one SQLite cannot read.
+bool _isSittingMoment(Object? value) {
+  if (!_isMoment(value)) return false;
+  final year = int.parse((value! as String).substring(0, 4));
+  return year >= 1900 && year < 3000;
+}
+
+bool _isSittingMomentOrNull(Object? value) =>
+    value == null || _isSittingMoment(value);
 
 /// Whether there is such a time. DateTime moves 30 February to 2 March, and
 /// 24:00 to the next day, instead of refusing them.
