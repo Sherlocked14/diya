@@ -268,6 +268,21 @@ void main() {
       expect(felt, [finished]);
     });
 
+    testWidgets('an older open lotus is not celebrated again', (tester) async {
+      final felt = recordHaptics(tester);
+      final older = sittingAt(ten, minutes: 25);
+      final newer = sittingAt(ten.add(const Duration(minutes: 60)));
+      await open(tester, all: [older], after: 60);
+      await tap(tester, 'Sit again');
+      await tap(tester, 'Begin');
+      await deliver(tester, [older, newer]);
+      // Within its first minute, so the new one is thrown away.
+      await tap(tester, 'Pause');
+      await deliver(tester, [older]);
+      expect(find.text('The lotus is open'), findsOne);
+      expect(felt, [light, light]);
+    });
+
     testWidgets('lighting feels as it does on Today', (tester) async {
       final felt = recordHaptics(tester);
       await open(tester, all: [sittingAt(ten)], after: 60);
@@ -340,6 +355,17 @@ void main() {
       expect(title.flagsCollection.isHeader, isTrue);
     });
 
+    testWidgets('comes to the way back first', (tester) async {
+      await open(tester, all: [sittingAt(ten)], after: 19);
+      final nodes = tester.semantics.simulatedAccessibilityTraversal();
+      expect(nodes.map((node) => node.label), [
+        'Back',
+        _build,
+        '26 minutes left',
+        'Pause',
+      ]);
+    });
+
     testWidgets('hears which length is chosen', (tester) async {
       await open(tester);
       final chosen = [
@@ -361,7 +387,7 @@ void main() {
           await open(tester, all: all, after: after);
           expect(
             tester.getSize(find.byType(LotusScene, skipOffstage: false)).height,
-            greaterThanOrEqualTo(200),
+            greaterThanOrEqualTo(120),
             reason: why,
           );
           await expectReadable(tester, size, reason: why);
@@ -376,6 +402,27 @@ void main() {
         }
       });
     }
+
+    testWidgets('has its way back in sight on a phone on its side', (
+      tester,
+    ) async {
+      // With larger text the page may have to scroll to it.
+      for (final size in const [Size(640, 360), Size(800, 360)]) {
+        setScreen(tester, size);
+        tester.view.padding = const FakeViewPadding(top: 24);
+        for (final MapEntry(:key, value: (all, after)) in everyState.entries) {
+          await open(tester, all: all, after: after);
+          final back = find.text('Back');
+          expect(back.hitTestable(), findsOne, reason: '$key, $size');
+          expect(
+            tester.getTopLeft(back).dy,
+            // The status bar ends at 24. Above the letters is some room.
+            greaterThanOrEqualTo(20),
+            reason: '$key, $size',
+          );
+        }
+      }
+    });
 
     testWidgets('gives the lotus all the room the words leave', (tester) async {
       setScreen(tester, const Size(360, 780));

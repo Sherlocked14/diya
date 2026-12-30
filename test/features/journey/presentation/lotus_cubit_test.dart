@@ -378,6 +378,31 @@ void main() {
       }
     });
 
+    test('a failure is forgotten once there is nothing left to try', () {
+      Matcher failed({required bool has}) =>
+          isA<LotusShown>().having((s) => s.hasFailed, 'hasFailed', has);
+
+      sittings
+        ..onSave = (() async => throw StateError('full'))
+        ..deliver([sittingAt(ten)]);
+      run(after: 43, (async, cubit) {
+        answer(async, cubit.pause);
+        async.elapse(const Duration(minutes: 1));
+        expect(cubit.state, failed(has: true));
+        async.elapse(const Duration(minutes: 1));
+        expect(cubit.state, isA<LotusOpen>());
+        expect(cubit.state, failed(has: false));
+      });
+
+      sittings.deliver([]);
+      run((async, cubit) {
+        answer(async, cubit.begin);
+        expect(cubit.state, failed(has: true));
+        cubit.choose(25);
+        expect(cubit.state, failed(has: false));
+      });
+    });
+
     test('leaving before it is saved is no error', () {
       run((async, cubit) {
         final saved = Completer<void>();

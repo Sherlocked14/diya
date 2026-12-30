@@ -1,7 +1,9 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:diya/core/theme/app_theme.dart';
 import 'package:diya/core/theme/diya_colors.dart';
+import 'package:diya/core/theme/theme_context.dart';
 import 'package:diya/core/time/prahar.dart';
 import 'package:diya/features/journey/presentation/widgets/lake_frame.dart';
 import 'package:diya/features/journey/presentation/widgets/lake_painter.dart';
@@ -229,6 +231,21 @@ void main() {
       expect(painter(tester).sky, isNot(Sky.of(Prahar.bhairav)));
       await tester.pump(const Duration(milliseconds: 451));
       expect(painter(tester).sky, Sky.of(Prahar.bhairav));
+    });
+
+    testWidgets('the hour fades in step with the page', (tester) async {
+      Widget at(Prahar prahar) => MaterialApp(
+        theme: AppTheme.of(prahar),
+        themeAnimationDuration: const Duration(milliseconds: 900),
+        home: LotusScene(prahar: prahar, openness: () => 0),
+      );
+      await tester.pumpWidget(at(Prahar.lalit));
+      await tester.pumpWidget(at(Prahar.bhairav));
+      for (var i = 0; i < 9; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        final page = tester.element(find.byType(LotusScene)).colors.wall;
+        _expectNear(painter(tester).sky.colors.wall, page, '$i');
+      }
     });
 
     testWidgets('and at once with reduced motion', (tester) async {

@@ -36,7 +36,7 @@ class LotusPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocConsumer<LotusCubit, LotusState>(
     listenWhen: (before, state) =>
-        state is LotusOver || (before is LotusOpening && state is LotusOpen),
+        state is LotusOver || _hasJustOpened(before, state),
     listener: (context, state) {
       if (state is LotusOpen) return Haptics.finished();
       // The owner may have left already, and opened another page.
@@ -58,11 +58,17 @@ class LotusPage extends StatelessWidget {
   );
 }
 
+/// Not so when a new sitting is thrown away and an older one is shown again.
+bool _hasJustOpened(LotusState before, LotusState state) =>
+    before is LotusOpening &&
+    state is LotusOpen &&
+    before.sitting.beganAt == state.sitting.beganAt;
+
 class _Lake extends StatelessWidget {
   const new(this.state, {required this.onBack});
 
   /// The lotus is worth scrolling for below this.
-  static const _leastHeight = 200.0;
+  static const _leastHeight = 120.0;
 
   final LotusShown state;
   final VoidCallback onBack;

@@ -95,7 +95,8 @@ class _LotusSceneState extends State<LotusScene>
     );
   }
 
-  Sky get _sky => Sky.lerp(_from, _to, Curves.ease.transform(_fade.value));
+  /// In step with the colours of the page, which fade evenly.
+  Sky get _sky => Sky.lerp(_from, _to, _fade.value);
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(

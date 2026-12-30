@@ -63,6 +63,7 @@ class LotusCubit extends Cubit<LotusState> {
 
   void choose(int minutes) {
     _chosen = minutes;
+    _hasFailed = false;
     _show();
   }
 
@@ -152,7 +153,13 @@ class LotusCubit extends Cubit<LotusState> {
     final sittings = _all;
     if (isClosed || state is LotusOver) return;
     if (plan == null || progress == null || sittings == null) return;
-    emit(_stateOf(plan, progress, sittings));
+    final next = _stateOf(plan, progress, sittings);
+    if (_hasFailed && next.runtimeType != state.runtimeType) {
+      // What could not be saved is no longer there to be tried again.
+      _hasFailed = false;
+      return emit(_stateOf(plan, progress, sittings));
+    }
+    emit(next);
   }
 
   LotusState _stateOf(
