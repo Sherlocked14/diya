@@ -60,6 +60,22 @@ void main() {
     expectAt(0, sitting(stopped: 600), time: 45, progress: 45, isDone: true);
   });
 
+  test('minutes left are rounded up', () {
+    for (final (seconds, left) in [
+      (0, 45),
+      (1, 45),
+      (59, 45),
+      (60, 44),
+      (44 * 60, 1),
+      (45 * 60 - 1, 1),
+      (45 * 60, 0),
+    ]) {
+      final now = ten.add(Duration(seconds: seconds));
+      expect(sitting().minutesLeftAt(now), left, reason: 'after $seconds s');
+    }
+    expect(sitting(before: 30).minutesLeftAt(at(5)), 10);
+  });
+
   test('a new one counts from its first minute', () {
     expect(sitting().countsAt(ten.add(const Duration(seconds: 59))), isFalse);
     expect(sitting().countsAt(at(1)), isTrue);

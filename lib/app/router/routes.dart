@@ -7,9 +7,12 @@ import 'package:diya/app/router/tab_shell.dart';
 import 'package:diya/features/goals/presentation/cubits/goals_cubit.dart';
 import 'package:diya/features/goals/presentation/pages/goals_page.dart';
 import 'package:diya/features/journey/presentation/cubits/close_day_cubit.dart';
+import 'package:diya/features/journey/presentation/cubits/lotus_cubit.dart';
+import 'package:diya/features/journey/presentation/cubits/sitting_times_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/start_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/today_cubit.dart';
 import 'package:diya/features/journey/presentation/pages/close_day_page.dart';
+import 'package:diya/features/journey/presentation/pages/lotus_page.dart';
 import 'package:diya/features/journey/presentation/pages/start_page.dart';
 import 'package:diya/features/journey/presentation/pages/today_page.dart';
 import 'package:diya/features/plan/presentation/cubits/day_cubit.dart';
@@ -96,11 +99,19 @@ class TodayRoute extends GoRouteData with $TodayRoute {
   const new();
 
   @override
-  Widget build(BuildContext context, GoRouterState state) => BlocProvider(
-    create: (context) => TodayCubit(getIt(), getIt(), getIt(), context.read()),
+  Widget build(BuildContext context, GoRouterState state) => MultiBlocProvider(
+    providers: [
+      BlocProvider(
+        create: (context) =>
+            TodayCubit(getIt(), getIt(), getIt(), context.read()),
+      ),
+      BlocProvider(create: (_) => SittingTimesCubit(getIt())),
+    ],
     child: TodayPage(
       onOpenDay: (day) => _openOverTabs(context, DayRoute(day).location),
       onOpenVerse: (day) => _openOverTabs(context, VerseRoute(day).location),
+      onSit: (day, targetId) =>
+          _openOverTabs(context, LotusRoute(day, targetId).location),
       onCloseDay: () => _openOverTabs(context, const CloseDayRoute().location),
       onOpenRecord: () => const RecordRoute().go(context),
     ),
@@ -188,6 +199,24 @@ class VerseRoute extends GoRouteData with $VerseRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) =>
       _dayProvider(number, child: VersePage(onBack: () => _goBack(context)));
+}
+
+@TypedGoRoute<LotusRoute>(path: '/days/:number/sit/:targetId')
+class LotusRoute extends GoRouteData with $LotusRoute {
+  const new(this.number, this.targetId);
+
+  static final GlobalKey<NavigatorState> $parentNavigatorKey = rootNavigatorKey;
+
+  final int number;
+  final String targetId;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => BlocProvider(
+    key: ValueKey((number, targetId)),
+    create: (_) =>
+        LotusCubit(getIt(), getIt(), getIt(), day: number, targetId: targetId),
+    child: LotusPage(screen: getIt(), onBack: () => _goBack(context)),
+  );
 }
 
 @TypedGoRoute<CloseDayRoute>(path: '/close')

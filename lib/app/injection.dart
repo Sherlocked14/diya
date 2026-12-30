@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:diya/core/database/app_database.dart';
+import 'package:diya/core/screen/screen_awake.dart';
+import 'package:diya/core/screen/screen_awake_impl.dart';
 import 'package:diya/features/goals/data/datasources/goals_local_data_source.dart';
 import 'package:diya/features/goals/data/repositories/goals_repository_impl.dart';
 import 'package:diya/features/goals/domain/repositories/goals_repository.dart';
@@ -81,7 +83,8 @@ Future<void> configureDependencies({
     ..registerLazySingleton<BackupRepository>(
       () => BackupRepositoryImpl(getIt(), temporaryFolder),
     )
-    ..registerLazySingleton<BackupExchange>(createExchange);
+    ..registerLazySingleton<BackupExchange>(createExchange)
+    ..registerLazySingleton<ScreenAwake>(ScreenAwakeImpl.new);
 }
 
 /// Forgets every object made so far, so that a new try holds nothing from the

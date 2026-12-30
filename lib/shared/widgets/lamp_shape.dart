@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 abstract final class LampShape {
   static const size = Size(16, 21);
 
+  static const flameColor = Color(0xFFFFD36B);
+
   /// The foot of the flame, which it grows from.
   static const flameBase = Offset(8, 11);
 

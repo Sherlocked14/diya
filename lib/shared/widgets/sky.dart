@@ -36,6 +36,8 @@ final class Sky extends Equatable {
     starOpacity: lerpDouble(from.starOpacity, to.starOpacity, t)!,
   );
 
+  static const starColor = Color(0xFFF3ECD4);
+
   final DiyaColors colors;
 
   /// The centre of the sun or moon, in the drawing's own units.

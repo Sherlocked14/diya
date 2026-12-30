@@ -8,11 +8,13 @@ import 'package:diya/core/time/moment_cubit.dart';
 import 'package:diya/core/time/prahar.dart';
 import 'package:diya/features/journey/domain/entities/journey_progress.dart';
 import 'package:diya/features/journey/domain/usecases/begin_next_day.dart';
+import 'package:diya/features/journey/presentation/cubits/sitting_times_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/today_cubit.dart';
 import 'package:diya/features/journey/presentation/pages/today_page.dart';
 import 'package:diya/features/plan/domain/entities/plan.dart';
 import 'package:diya/shared/widgets/diya_button.dart';
 import 'package:diya/shared/widgets/journey_row.dart';
+import 'package:diya/shared/widgets/pressable.dart';
 import 'package:diya/shared/widgets/sky_window.dart';
 import 'package:diya/shared/widgets/verse_view.dart';
 import 'package:flutter/rendering.dart';
@@ -21,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fake_repositories.dart';
+import '../../../helpers/fake_sitting_repository.dart';
 import '../../../helpers/fonts.dart';
 import '../../../helpers/haptics.dart';
 import '../../../helpers/plan_days.dart';
@@ -38,6 +41,7 @@ void main() {
 
   late FakePlanRepository plan;
   late FakeJourneyRepository journey;
+  late FakeSittingRepository sittings;
   late DateTime now;
   late List<Object> opened;
 
@@ -45,6 +49,7 @@ void main() {
   setUp(() {
     plan = FakePlanRepository()..deliver();
     journey = FakeJourneyRepository();
+    sittings = FakeSittingRepository()..deliver([]);
     now = DateTime(2027, 1, 1, 10);
     opened = [];
   });
@@ -57,16 +62,22 @@ void main() {
           create: (_) => MomentCubit(),
           child: MaterialApp(
             theme: AppTheme.of(Prahar.todi),
-            home: BlocProvider(
-              create: (context) => TodayCubit(
-                plan,
-                journey,
-                BeginNextDay(plan, journey),
-                context.read(),
-              ),
+            home: MultiBlocProvider(
+              providers: [
+                BlocProvider(
+                  create: (context) => TodayCubit(
+                    plan,
+                    journey,
+                    BeginNextDay(plan, journey),
+                    context.read(),
+                  ),
+                ),
+                BlocProvider(create: (_) => SittingTimesCubit(sittings)),
+              ],
               child: TodayPage(
                 onOpenDay: (day) => opened.add(('day', day)),
                 onOpenVerse: (day) => opened.add(('verse', day)),
+                onSit: (day, id) => opened.add(('sit', day, id)),
                 onCloseDay: () => opened.add('close'),
                 onOpenRecord: () => opened.add('record'),
               ),
@@ -74,9 +85,9 @@ void main() {
           ),
         ),
       );
+      await tester.pump();
+      await tester.pump();
     });
-    await tester.pump();
-    await tester.pump();
   }
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
@@ -191,14 +202,17 @@ void main() {
       expect(colorOf(tester, 'Build SyncKit'), colors.cream);
     });
 
-    testWidgets('can be tapped anywhere in its row', (tester) async {
+    testWidgets('can be tapped anywhere up to the time beside it', (
+      tester,
+    ) async {
       setScreen(tester, const Size(360, 1200));
       await open(tester, begun(firstDay: 8));
       final row = tester.getSemantics(find.text('Read')).rect.size;
       expect(row.height, greaterThanOrEqualTo(48));
-      expect(row.width, 360 - 64);
+      const end = 360 - 32 - 48 - 8.0;
+      expect(row.width, end - 32);
       final text = tester.getRect(find.text('Read'));
-      await tester.tapAt(Offset(360 - 40, text.center.dy + 22));
+      await tester.tapAt(Offset(end - 2, text.center.dy + 22));
       await tester.tapAt(Offset(34, text.center.dy - 22));
       expect(journey.saves, hasLength(2));
     });
@@ -245,6 +259,120 @@ void main() {
       expect(taps, hasLength(1));
       await tap(tester, find.text('Read'));
       expect(taps, hasLength(2));
+    });
+  });
+
+  group('sitting with a lamp', () {
+    final ten = DateTime(2027, 1, 1, 10);
+    final build = day8.targets.singleWhere(
+      (target) => target.id == 'd08-build',
+    );
+
+    testWidgets('each row says Sit, what is left, or the time', (tester) async {
+      now = ten.add(const Duration(hours: 2));
+      sittings.deliver([
+        sittingAt(ten),
+        sittingAt(ten.add(const Duration(minutes: 50)), stopped: 35),
+        sittingAt(
+          ten.add(const Duration(minutes: 101)),
+          targetId: 'd08-practise',
+        ),
+      ]);
+      await open(tester, begun(firstDay: 8));
+      expect(find.text('1 h 20 min'), findsOneWidget);
+      expect(find.text('26 min left'), findsOneWidget);
+      expect(find.text('Sit'), findsNWidgets(day8.targets.length - 2));
+
+      // The minutes go down by themselves.
+      now = now.add(const Duration(minutes: 1));
+      await withClock(
+        Clock(() => now),
+        () => tester.pump(const Duration(minutes: 1)),
+      );
+      await tester.pump();
+      expect(find.text('25 min left'), findsOneWidget);
+    });
+
+    testWidgets('is a button of its own beside the lamp', (tester) async {
+      await open(tester, begun(firstDay: 8));
+      final row = find.byKey(ValueKey(build.id));
+      Finder button(String text) => find.ancestor(
+        of: find.descendant(of: row, matching: find.text(text)),
+        matching: find.byType(Pressable),
+      );
+      final lamp = button(build.text);
+      final sit = button('Sit');
+      final Size(:width, :height) = tester.getSize(sit);
+      expect(width, greaterThanOrEqualTo(48));
+      expect(height, greaterThanOrEqualTo(48));
+      expect(
+        tester.getTopLeft(sit).dx - tester.getTopRight(lamp).dx,
+        greaterThanOrEqualTo(8),
+      );
+
+      await tap(tester, sit);
+      expect(opened, [('sit', 8, 'd08-build')]);
+      expect(journey.saves, isEmpty);
+      await tap(tester, lamp);
+      expect(opened, hasLength(1));
+      expect(journey.saves, hasLength(1));
+    });
+
+    testWidgets('a screen reader hears both', (tester) async {
+      now = ten.add(const Duration(minutes: 19));
+      sittings.deliver([
+        sittingAt(ten),
+        sittingAt(ten, targetId: 'd08-practise', stopped: 5),
+      ]);
+      await open(tester, begun(firstDay: 8));
+      for (final label in [
+        build.text,
+        '${build.text}, 26 minutes left',
+        'Practise the syntax, 5 minutes kept',
+        'Sit with ${day8.targets.last.text}',
+      ]) {
+        final node = tester.getSemantics(find.bySemanticsLabel(label));
+        expect(node.flagsCollection.isButton, isTrue, reason: label);
+      }
+    });
+
+    testWidgets('sittings that cannot be read keep nothing back', (
+      tester,
+    ) async {
+      sittings.fail();
+      await open(tester, begun(firstDay: 8));
+      expect(find.text('Sit'), findsNWidgets(day8.targets.length));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the time leaves most of the row to the lamp', (tester) async {
+      now = ten;
+      sittings.deliver([
+        for (final target in day8.targets)
+          sittingAt(
+            ten,
+            targetId: target.id,
+            minutes: 90,
+            stopped: target == build ? null : 80,
+          ),
+      ]);
+      for (final (size, scale) in screens) {
+        final why = '$size at $scale';
+        setScreen(tester, size, textScale: scale);
+        await tester.pumpWidget(const SizedBox());
+        await open(tester, begun(firstDay: 8));
+        await expectReadable(tester, size, reason: why);
+        final row = find.byKey(ValueKey(build.id));
+        final time = find.ancestor(
+          of: find.descendant(of: row, matching: find.text('1 h 30 min left')),
+          matching: find.byType(Pressable),
+        );
+        expect(
+          tester.getSize(time).width,
+          lessThan(tester.getSize(row).width / 2),
+          reason: why,
+        );
+      }
     });
   });
 
@@ -547,14 +675,17 @@ void main() {
       'Day 8 of 23',
       'One day behind, ends 17 January',
       '7 of 23 days closed',
-      for (final target in day8.targets) target.text,
+      for (final target in day8.targets) ...[
+        target.text,
+        'Sit with ${target.text}',
+      ],
       _openPage,
       'Close the day',
       '${day8.verse.hindi.first}\n${day8.verse.poet.name}',
       _failure,
     ]);
     expect(nodes.first, isSemantics(isHeader: true));
-    for (final node in nodes.skip(9).take(3)) {
+    for (final node in nodes.skip(14).take(3)) {
       expect(node, isSemantics(isButton: true, hasTapAction: true));
     }
   });
@@ -671,7 +802,8 @@ void main() {
       expect(window.center.dx, width / 2);
       for (final target in day8.targets) {
         final row = tester.getSemantics(find.text(target.text)).rect;
-        expect(row.width, 480 - 64);
+        // Beside it are the gap and "Sit".
+        expect(row.width, 480 - 64 - 8 - 48);
       }
 
       // The empty sides scroll too, for a thumb at the edge.

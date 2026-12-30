@@ -45,6 +45,12 @@ class Sitting extends Equatable {
   /// How much of its [length] is done.
   Duration progressAt(DateTime now) => before + timeAt(now);
 
+  Duration leftAt(DateTime now) => length - progressAt(now);
+
+  /// Rounded up, so it only says 0 when nothing is left.
+  int minutesLeftAt(DateTime now) =>
+      (leftAt(now).inMicroseconds / Duration.microsecondsPerMinute).ceil();
+
   bool isDoneAt(DateTime now) => progressAt(now) >= length;
 
   bool isRunningAt(DateTime now) => stoppedAt == null && !isDoneAt(now);

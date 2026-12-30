@@ -2,6 +2,7 @@ import 'package:diya/core/theme/space.dart';
 import 'package:diya/core/theme/theme_context.dart';
 import 'package:diya/core/time/prahar.dart';
 import 'package:diya/features/journey/domain/entities/journey_status.dart';
+import 'package:diya/features/journey/presentation/cubits/sitting_times_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/today_state.dart';
 import 'package:diya/features/journey/presentation/widgets/target_list.dart';
 import 'package:diya/features/plan/domain/entities/plan.dart';
@@ -20,7 +21,9 @@ class OpenDayView extends StatelessWidget {
   const new({
     required this.state,
     required this.prahar,
+    required this.times,
     required this.onToggle,
+    required this.onSit,
     required this.onOpenDay,
     required this.onOpenVerse,
     required this.onCloseDay,
@@ -29,7 +32,9 @@ class OpenDayView extends StatelessWidget {
 
   final TodayOpen state;
   final Prahar prahar;
+  final Map<LampKey, LampTime> times;
   final ValueChanged<PlanTarget> onToggle;
+  final ValueChanged<PlanTarget> onSit;
   final VoidCallback onOpenDay;
   final VoidCallback onOpenVerse;
   final VoidCallback onCloseDay;
@@ -74,7 +79,12 @@ class OpenDayView extends StatelessWidget {
                         TargetList(
                           targets: day.targets,
                           lit: lit,
+                          times: {
+                            for (final PlanTarget(:id) in day.targets)
+                              id: ?times[(day: day.number, targetId: id)],
+                          },
                           onToggle: onToggle,
+                          onSit: onSit,
                         ),
                         const SizedBox(height: Space.s),
                         Wrap(

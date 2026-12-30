@@ -100,7 +100,11 @@ void main() {
   testWidgets('a day outside the plan goes to Today', (tester) async {
     await openBegun(tester);
     for (final day in ['0', '-1', '24', '99', 'abc', '4.5', '%20']) {
-      for (final to in ['/days/$day', '/days/$day/verse']) {
+      for (final to in [
+        '/days/$day',
+        '/days/$day/verse',
+        '/days/$day/sit/d08-build',
+      ]) {
         router.go('/plan');
         await tester.pumpAndSettle();
         router.go(to);
@@ -174,7 +178,12 @@ void main() {
     tester,
   ) async {
     await openBegun(tester);
-    for (final to in ['/days/8', '/days/8/verse', '/close']) {
+    for (final to in [
+      '/days/8',
+      '/days/8/verse',
+      '/days/4/sit/d04-build',
+      '/close',
+    ]) {
       router.go('/goals');
       await tester.pumpAndSettle();
       unawaited(router.push(to));
@@ -196,6 +205,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byType(TodayPage), findsOneWidget);
+  });
+
+  testWidgets('a lamp that is not in the plan goes back to the tab', (
+    tester,
+  ) async {
+    await openBegun(tester);
+    unawaited(router.push('/days/4/sit/gone'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(TodayPage), findsOneWidget);
+    expect(path(), '/today');
   });
 
   testWidgets('the first frame already shows the right page', (tester) async {
