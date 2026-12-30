@@ -59,7 +59,7 @@ class TodayCubit extends Cubit<TodayState> {
     return _wishes.flip(
       (day: day.number, target: target.id),
       isOn: () => _isLit(target, day),
-      save: (isLit) => _save(day, target, isLit: isLit),
+      save: (isLit) => saveLit(_journey, target, day: day, isLit: isLit),
     );
   }
 
@@ -117,14 +117,6 @@ class TodayCubit extends Cubit<TodayState> {
   void _onSaveFailed(Object error, StackTrace stackTrace) {
     _failures++;
     addError(error, stackTrace);
-  }
-
-  Future<void> _save(PlanDay day, PlanTarget target, {required bool isLit}) {
-    if (!target.followsReading) {
-      return _journey.setLit(day.number, target.id, lit: isLit);
-    }
-    final items = {for (final item in day.reading) item.id};
-    return _journey.setRead(day.number, items, read: isLit);
   }
 
   bool _isLit(PlanTarget target, PlanDay day) => isTargetLit(

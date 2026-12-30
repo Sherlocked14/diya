@@ -2,6 +2,7 @@ import 'package:diya/features/journey/domain/target_rules.dart';
 import 'package:diya/features/plan/domain/entities/plan.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../helpers/fake_repositories.dart';
 import '../../../helpers/plan_days.dart';
 
 void main() {
@@ -24,5 +25,15 @@ void main() {
     expect(isLit(read, read: {first, second}), isFalse);
     expect(isLit(read, lit: {'d08-read'}), isFalse);
     expect(isLit(read, read: {first, second, third, 'other'}), isTrue);
+  });
+
+  test('lighting a lamp stores what makes it lit', () async {
+    final journey = FakeJourneyRepository();
+    await saveLit(journey, build, day: day, isLit: true);
+    await saveLit(journey, read, day: day, isLit: false);
+    expect(journey.saves, [
+      (day: 8, target: 'd08-build', lit: true),
+      (day: 8, items: '$first $second $third', read: false),
+    ]);
   });
 }
