@@ -77,7 +77,12 @@ class MainActivity : FlutterActivity() {
             )
             "cancel" -> bell.cancel()
             "ask" -> askToNotify()
-            "mute" -> LotusBell.muted = (call.arguments as Map<*, *>?)?.let(BellPlace::of)
+            "mute" -> LotusBell.muted = BellPlace.of(call.arguments as Map<*, *>)
+            "unmute" -> {
+                // Another lotus may have taken its place already.
+                val place = BellPlace.of(call.arguments as Map<*, *>)
+                if (LotusBell.muted == place) LotusBell.muted = null
+            }
             "takeTapped" -> {
                 val place = tapped
                 tapped = null

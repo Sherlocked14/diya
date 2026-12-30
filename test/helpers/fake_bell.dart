@@ -38,7 +38,12 @@ class FakeBell implements Bell {
   void ask() => asks++;
 
   @override
-  void mute(BellPlace? shown) => muted = shown;
+  void mute(BellPlace place) => muted = place;
+
+  @override
+  void unmute(BellPlace place) {
+    if (muted == place) muted = null;
+  }
 
   @override
   Stream<BellPlace> get taps => _taps.stream;

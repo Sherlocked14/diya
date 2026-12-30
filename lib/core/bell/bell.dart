@@ -18,9 +18,12 @@ abstract interface class Bell {
   /// Asks for leave to show notifications, unless the owner has answered.
   void ask();
 
-  /// While the app is in front, the bell for [shown] stays silent. With null
-  /// every bell rings.
-  void mute(BellPlace? shown);
+  /// While the app is in front, the bell for [place] makes no sound and shows
+  /// nothing. Only one place is muted at a time.
+  void mute(BellPlace place);
+
+  /// Does nothing if another place has been muted since.
+  void unmute(BellPlace place);
 
   /// Every bell that is tapped, also the one that started the app.
   Stream<BellPlace> get taps;

@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/contrast.dart';
+import '../../../helpers/fake_bell.dart';
 import '../../../helpers/fake_repositories.dart';
 import '../../../helpers/fake_screen_awake.dart';
 import '../../../helpers/fake_sitting_repository.dart';
@@ -40,6 +41,7 @@ void main() {
   late FakeJourneyRepository journey;
   late FakeSittingRepository sittings;
   late FakeScreenAwake screen;
+  late FakeBell bell;
   late DateTime now;
   late int backs;
 
@@ -49,6 +51,7 @@ void main() {
     journey = FakeJourneyRepository()..deliver(begun(firstDay: 8));
     sittings = FakeSittingRepository()..deliver([]);
     screen = FakeScreenAwake();
+    bell = FakeBell();
     now = ten;
     backs = 0;
   });
@@ -75,7 +78,7 @@ void main() {
           home: BlocProvider(
             create: (_) =>
                 LotusCubit(plan, journey, sittings, day: 8, targetId: targetId),
-            child: LotusPage(screen: screen, onBack: () => backs++),
+            child: LotusPage(screen: screen, bell: bell, onBack: () => backs++),
           ),
         ),
       ),
@@ -119,6 +122,57 @@ void main() {
     ),
     'open': ([sittingAt(ten)], 60),
   };
+
+  group('the bell', () {
+    const here = (day: 8, targetId: 'd08-build');
+
+    testWidgets('is silent for the lotus on the screen', (tester) async {
+      for (final (name, (all, after)) in everyState.entries.map(
+        (e) => (e.key, e.value),
+      )) {
+        await open(tester, all: all, after: after);
+        expect(
+          bell.muted,
+          name == 'opening' || name == 'open' ? here : null,
+          reason: name,
+        );
+      }
+    });
+
+    testWidgets('may ring once the page is left or rests', (tester) async {
+      await open(tester, all: [sittingAt(ten)], after: 19);
+      expect(bell.muted, here);
+      await deliver(tester, [sittingAt(ten, stopped: 19)]);
+      expect(bell.muted, isNull);
+
+      await open(tester, all: [sittingAt(ten)], after: 19);
+      expect(bell.muted, here);
+      await tester.pumpWidget(const SizedBox());
+      expect(bell.muted, isNull);
+    });
+
+    testWidgets("another lake's silence is left alone", (tester) async {
+      await open(tester, all: [sittingAt(ten)], after: 19);
+      const other = (day: 8, targetId: 'd08-practise');
+      bell.mute(other);
+      await tester.pumpWidget(const SizedBox());
+      expect(bell.muted, other);
+    });
+
+    testWidgets('is asked for once a sitting has begun', (tester) async {
+      sittings.onSave = () async => throw StateError('full');
+      await open(tester);
+      await tap(tester, 'Begin');
+      expect(bell.asks, 0);
+      sittings.onSave = () async {};
+      await tap(tester, 'Begin');
+      expect(bell.asks, 1);
+
+      await open(tester, all: [sittingAt(ten, stopped: 19)], after: 20);
+      await tap(tester, 'Go on');
+      expect(bell.asks, 1);
+    });
+  });
 
   group('what is shown', () {
     testWidgets('a bud, and how long to sit', (tester) async {

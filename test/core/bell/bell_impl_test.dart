@@ -35,7 +35,7 @@ void main() {
       ..cancel()
       ..ask()
       ..mute(place)
-      ..mute(null);
+      ..unmute(place);
     await pumpEventQueue();
     expect(calls, [
       isMethodCall(
@@ -51,7 +51,7 @@ void main() {
       isMethodCall('cancel', arguments: null),
       isMethodCall('ask', arguments: null),
       isMethodCall('mute', arguments: {'day': 8, 'targetId': 'd08-build'}),
-      isMethodCall('mute', arguments: null),
+      isMethodCall('unmute', arguments: {'day': 8, 'targetId': 'd08-build'}),
     ]);
   });
 
@@ -140,6 +140,7 @@ void main() {
       'cancel',
       'ask',
       'mute',
+      'unmute',
       'takeTapped',
       'tapped',
       'at',

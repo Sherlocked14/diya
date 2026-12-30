@@ -37,8 +37,10 @@ class BellImpl implements Bell {
   void ask() => _send('ask');
 
   @override
-  void mute(BellPlace? shown) =>
-      _send('mute', shown == null ? null : _toMap(shown));
+  void mute(BellPlace place) => _send('mute', _toMap(place));
+
+  @override
+  void unmute(BellPlace place) => _send('unmute', _toMap(place));
 
   /// Android keeps a tap until it is taken, and gives it only once.
   Future<void> _takeTapped() async {
