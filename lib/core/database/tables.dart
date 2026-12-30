@@ -129,3 +129,45 @@ class GoalTicks extends Table {
   @override
   Set<Column> get primaryKey => {goalId, onDate};
 }
+
+/// Stretches of work on a lamp. How long each one is follows from its row.
+@DataClassName('SittingRow')
+// Only one sitting can be without an end, so two can never run at once.
+@TableIndex.sql(
+  'CREATE UNIQUE INDEX one_unstopped_sitting ON sittings '
+  '(stopped_at IS NULL) WHERE stopped_at IS NULL',
+)
+class Sittings extends Table {
+  IntColumn get id => integer()();
+  IntColumn get day => integer().check(day.isBetweenValues(1, 23))();
+  TextColumn get targetId => text()();
+  DateTimeColumn get beganAt => dateTime().check(
+    const CustomExpression<bool>(
+      '"began_at" IS NULL OR (julianday("began_at") IS NOT NULL '
+      "AND \"began_at\" LIKE '____-__-__T%')",
+    ),
+  )();
+
+  /// The length that was set.
+  IntColumn get minutes => integer().check(minutes.isBetweenValues(1, 240))();
+
+  /// What was already done when it went on after a pause.
+  IntColumn get secondsBefore => integer().check(
+    const CustomExpression<bool>(
+      '"seconds_before" >= 0 AND "seconds_before" < "minutes" * 60',
+    ),
+  )();
+
+  /// Empty until something stops it, even if it has ended by itself.
+  DateTimeColumn get stoppedAt => dateTime()
+      .check(
+        const CustomExpression<bool>(
+          '"stopped_at" IS NULL OR (julianday("stopped_at") IS NOT NULL '
+          "AND \"stopped_at\" LIKE '____-__-__T%')",
+        ),
+      )
+      .nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:diya/features/goals/domain/entities/goal.dart';
 import 'package:diya/features/goals/domain/entities/goal_repeat.dart';
+import 'package:diya/features/journey/domain/entities/sitting.dart';
 import 'package:diya/features/journey/domain/usecases/close_day.dart';
 import 'package:diya/features/record/domain/entities/backup.dart';
 
@@ -44,7 +45,7 @@ const Map<String, _Table> _tables = {
   'goals': (
     key: {'id'},
     fields: {
-      'id': _isGoalId,
+      'id': _isNumber,
       'text': _isGoalText,
       'repeat': _isRepeat,
       'created_on': _isDate,
@@ -53,7 +54,19 @@ const Map<String, _Table> _tables = {
   ),
   'goal_ticks': (
     key: {'goal_id', 'on_date'},
-    fields: {'goal_id': _isGoalId, 'on_date': _isDate},
+    fields: {'goal_id': _isNumber, 'on_date': _isDate},
+  ),
+  'sittings': (
+    key: {'id'},
+    fields: {
+      'id': _isNumber,
+      'day': _isDay,
+      'target_id': _isText,
+      'began_at': _isSittingMoment,
+      'minutes': _isLength,
+      'seconds_before': _isInt,
+      'stopped_at': _isSittingMomentOrNull,
+    },
   ),
 };
 
@@ -112,12 +125,26 @@ bool _couldHaveHappened(BackupTables tables) {
     if ((log['snapshot'] != null) != isClosed) return false;
   }
 
-  final goals = {for (final goal in tables['goals']!) goal['id']! as int};
-  // Each goal added raises the highest number and this limit by one, so a
-  // backup made after that is good too.
-  if (goals.any((id) => id > _roomForGoals + goals.length)) return false;
+  final sittings = tables['sittings']!;
+  if (!_areNumberedSoundly(sittings)) return false;
+  if (sittings.where((row) => row['stopped_at'] == null).length > 1) {
+    return false;
+  }
+  for (final sitting in sittings) {
+    final before = sitting['seconds_before']! as int;
+    final length = (sitting['minutes']! as int) * Duration.secondsPerMinute;
+    if (before < 0 || before >= length) return false;
+  }
+
+  if (!_areNumberedSoundly(tables['goals']!)) return false;
+  final goals = {for (final goal in tables['goals']!) goal['id']};
   return tables['goal_ticks']!.every((tick) => goals.contains(tick['goal_id']));
 }
+
+/// Each row added raises the highest number and this limit by one, so a backup
+/// made after that is good too.
+bool _areNumberedSoundly(List<_Row> rows) =>
+    rows.every((row) => (row['id']! as int) <= _room + rows.length);
 
 bool _isOne(Object? value) => value is int && value == 1;
 
@@ -126,11 +153,19 @@ bool _isDay(Object? value) => value is int && value >= 1 && value <= 23;
 bool _isHours(Object? value) =>
     value is int && value >= 0 && value <= CloseDay.maxHours;
 
-/// The database numbers goals itself, counting on from the highest. It has a
-/// limit far above this, which a file could otherwise be made to reach.
-const _roomForGoals = 1000000000;
+/// The database numbers goals and sittings itself, counting on from the
+/// highest. It has a limit far above this, which a file could otherwise be made
+/// to reach.
+const _room = 1000000000;
 
-bool _isGoalId(Object? value) => value is int && value >= 1;
+bool _isNumber(Object? value) => value is int && value >= 1;
+
+bool _isInt(Object? value) => value is int;
+
+bool _isLength(Object? value) =>
+    value is int &&
+    value >= Sitting.minLength.inMinutes &&
+    value <= Sitting.maxLength.inMinutes;
 
 bool _isText(Object? value) => value is String;
 
@@ -169,6 +204,17 @@ bool _isMoment(Object? value) =>
     isTime(value.replaceFirst(_zone, ''));
 
 bool _isMomentOrNull(Object? value) => value == null || _isMoment(value);
+
+/// The end of a sitting is worked out from its beginning and stored in this
+/// phone's zone. A year at either edge could end up as one SQLite cannot read.
+bool _isSittingMoment(Object? value) {
+  if (!_isMoment(value)) return false;
+  final year = int.parse((value! as String).substring(0, 4));
+  return year >= 1900 && year < 3000;
+}
+
+bool _isSittingMomentOrNull(Object? value) =>
+    value == null || _isSittingMoment(value);
 
 /// Whether there is such a time. DateTime moves 30 February to 2 March, and
 /// 24:00 to the next day, instead of refusing them.

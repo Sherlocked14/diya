@@ -1,6 +1,8 @@
 import 'package:clock/clock.dart';
 import 'package:diya/core/database/app_database.dart';
 import 'package:diya/core/time/app_date.dart';
+import 'package:diya/features/journey/data/datasources/closed_days.dart';
+import 'package:diya/features/journey/data/datasources/stop_sitting.dart';
 import 'package:drift/drift.dart';
 
 /// Every stored row of the journey, read at one moment.
@@ -57,7 +59,7 @@ class JourneyLocalDataSource {
   Future<void> setLit(int day, String targetId, {required bool lit}) {
     final now = clock.now();
     return _db.transaction(() async {
-      if (await _isClosed(day)) return;
+      if (await isDayClosed(_db, day)) return;
       if (lit) {
         await _db
             .into(_db.litTargets)
@@ -81,7 +83,7 @@ class JourneyLocalDataSource {
   Future<void> setRead(int day, Set<String> itemIds, {required bool read}) {
     final now = clock.now();
     return _db.transaction(() async {
-      if (await _isClosed(day)) return;
+      if (await isDayClosed(_db, day)) return;
       if (read) {
         for (final itemId in itemIds) {
           await _db
@@ -122,7 +124,8 @@ class JourneyLocalDataSource {
   }) {
     final now = clock.now();
     return _db.transaction(() async {
-      if (await _isClosed(day)) return;
+      if (await isDayClosed(_db, day)) return;
+      await stopSitting(_db, now);
       await _db
           .into(_db.dayLogs)
           .insertOnConflictUpdate(
@@ -150,7 +153,7 @@ class JourneyLocalDataSource {
   );
 
   Future<void> reopen(int day) => _db.transaction(() async {
-    if (!await _isClosed(day)) return;
+    if (!await isDayClosed(_db, day)) return;
     await (_db.update(_db.dayLogs)..where((row) => row.day.equals(day))).write(
       const DayLogsCompanion(
         closedAt: Value(null),
@@ -162,11 +165,4 @@ class JourneyLocalDataSource {
       _db.begunDays,
     )..where((row) => row.day.isBiggerThanValue(day))).go();
   });
-
-  Future<bool> _isClosed(int day) async {
-    final log = await (_db.select(
-      _db.dayLogs,
-    )..where((row) => row.day.equals(day))).getSingleOrNull();
-    return log?.closedOn != null;
-  }
 }

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:clock/clock.dart';
 import 'package:diya/core/database/app_database.dart';
 import 'package:diya/core/time/app_date.dart';
 import 'package:diya/features/goals/data/datasources/goals_local_data_source.dart';
@@ -7,8 +8,11 @@ import 'package:diya/features/goals/data/repositories/goals_repository_impl.dart
 import 'package:diya/features/goals/domain/entities/goal_repeat.dart';
 import 'package:diya/features/goals/domain/repositories/goals_repository.dart';
 import 'package:diya/features/journey/data/datasources/journey_local_data_source.dart';
+import 'package:diya/features/journey/data/datasources/sitting_local_data_source.dart';
 import 'package:diya/features/journey/data/repositories/journey_repository_impl.dart';
+import 'package:diya/features/journey/data/repositories/sitting_repository_impl.dart';
 import 'package:diya/features/journey/domain/repositories/journey_repository.dart';
+import 'package:diya/features/journey/domain/repositories/sitting_repository.dart';
 import 'package:diya/features/plan/data/plan_day_codec_impl.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,5 +66,59 @@ void main() {
       goalsIn(after).setTicked(9, today, ticked: true),
       throwsMessage('FOREIGN KEY constraint failed'),
     );
+  });
+
+  test('a first launch that is cut short leaves nothing, and can be finished '
+      'later', () async {
+    // Stands in the way of the last thing that is made.
+    final first = AppDatabase(
+      NativeDatabase(
+        file,
+        setup: (raw) => raw.execute('CREATE TABLE one_unstopped_sitting (x)'),
+      ),
+    );
+    await expectLater(
+      first.select(first.sittings).get(),
+      throwsMessage('one_unstopped_sitting'),
+    );
+    await first.close();
+
+    late final Iterable<Object?> left;
+    final second = AppDatabase(
+      NativeDatabase(
+        file,
+        setup: (raw) {
+          raw.execute('DROP TABLE one_unstopped_sitting');
+          left = raw.select('SELECT name FROM sqlite_master').toList();
+        },
+      ),
+    );
+    addTearDown(second.close);
+    expect(await second.select(second.sittings).get(), isEmpty);
+    expect(left, isEmpty);
+  });
+
+  test('a sitting goes on while the app is closed', () async {
+    SittingRepository sittingsIn(AppDatabase db) =>
+        SittingRepositoryImpl(SittingLocalDataSource(db));
+    final ten = DateTime(2027, 1, 8, 10);
+    final before = AppDatabase(NativeDatabase(file));
+    await withClock(
+      Clock.fixed(ten),
+      () => sittingsIn(before).begin(
+        day: 8,
+        targetId: 'd08-build',
+        length: const Duration(minutes: 45),
+      ),
+    );
+    await before.close();
+
+    final after = AppDatabase(NativeDatabase(file));
+    addTearDown(after.close);
+    final sitting = (await sittingsIn(after).watch().first).single;
+
+    const twenty = Duration(minutes: 20);
+    expect(sitting.isRunningAt(ten.add(twenty)), isTrue);
+    expect(sitting.timeAt(ten.add(twenty)), twenty);
   });
 }

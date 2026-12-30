@@ -2,7 +2,9 @@ import 'package:clock/clock.dart';
 import 'package:diya/core/database/app_database.dart';
 import 'package:diya/core/time/app_date.dart';
 import 'package:diya/features/journey/data/datasources/journey_local_data_source.dart';
+import 'package:diya/features/journey/data/datasources/sitting_local_data_source.dart';
 import 'package:diya/features/journey/data/repositories/journey_repository_impl.dart';
+import 'package:diya/features/journey/data/repositories/sitting_repository_impl.dart';
 import 'package:diya/features/journey/domain/entities/day_log.dart';
 import 'package:diya/features/journey/domain/entities/journey_progress.dart';
 import 'package:diya/features/journey/domain/repositories/journey_repository.dart';
@@ -220,6 +222,37 @@ void main() {
         expect(closed.line, 'First');
         expect(closed.hours, 8);
         expect(closed.closedOn, jan(5));
+      });
+
+      test('stops the sitting that runs, also of another day', () async {
+        for (final day in [8, 9]) {
+          final sittings = SittingRepositoryImpl(SittingLocalDataSource(db));
+          await withClock(
+            Clock.fixed(DateTime(2027, 1, 5, 10)),
+            () => sittings.begin(
+              day: day,
+              targetId: 'build',
+              length: const Duration(minutes: 45),
+            ),
+          );
+          await withClock(Clock.fixed(DateTime(2027, 1, 5, 10, 20)), close8);
+          final stopped = (await sittings.watch().first).last;
+          expect(stopped.stoppedAt, DateTime(2027, 1, 5, 10, 20));
+          await repo.reopen(8);
+          expect((await sittings.watch().first).last, stopped);
+        }
+      });
+
+      test('closing again leaves a later sitting alone', () async {
+        final sittings = SittingRepositoryImpl(SittingLocalDataSource(db));
+        await close8();
+        await sittings.begin(
+          day: 9,
+          targetId: 'd09-build',
+          length: const Duration(minutes: 45),
+        );
+        await close8();
+        expect((await sittings.watch().first).single.stoppedAt, isNull);
       });
 
       test('closing after reopening takes the new hours and line', () async {

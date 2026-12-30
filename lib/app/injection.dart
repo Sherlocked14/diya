@@ -7,8 +7,11 @@ import 'package:diya/features/goals/data/datasources/goals_local_data_source.dar
 import 'package:diya/features/goals/data/repositories/goals_repository_impl.dart';
 import 'package:diya/features/goals/domain/repositories/goals_repository.dart';
 import 'package:diya/features/journey/data/datasources/journey_local_data_source.dart';
+import 'package:diya/features/journey/data/datasources/sitting_local_data_source.dart';
 import 'package:diya/features/journey/data/repositories/journey_repository_impl.dart';
+import 'package:diya/features/journey/data/repositories/sitting_repository_impl.dart';
 import 'package:diya/features/journey/domain/repositories/journey_repository.dart';
+import 'package:diya/features/journey/domain/repositories/sitting_repository.dart';
 import 'package:diya/features/journey/domain/usecases/begin_next_day.dart';
 import 'package:diya/features/journey/domain/usecases/close_day.dart';
 import 'package:diya/features/journey/domain/usecases/reopen_day.dart';
@@ -63,6 +66,9 @@ Future<void> configureDependencies({
     )
     ..registerLazySingleton<JourneyRepository>(
       () => JourneyRepositoryImpl(JourneyLocalDataSource(getIt()), getIt()),
+    )
+    ..registerLazySingleton<SittingRepository>(
+      () => SittingRepositoryImpl(SittingLocalDataSource(getIt())),
     )
     ..registerLazySingleton(() => StartJourney(getIt()))
     ..registerLazySingleton(() => CloseDay(getIt(), getIt()))

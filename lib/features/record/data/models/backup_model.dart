@@ -9,7 +9,7 @@ import 'package:diya/features/record/domain/entities/backup.dart';
 /// The text of a backup file.
 abstract final class BackupModel {
   static const _app = 'diya';
-  static const _version = 1;
+  static const _version = 2;
 
   static const Err<Backup> notABackup = Err(
     'That is not a Diya backup. Choose a file whose name starts with '
@@ -44,10 +44,12 @@ abstract final class BackupModel {
     // Before the rest, which a newer version may have changed.
     final version = json['backupVersion'];
     if (version is num && version > _version && version % 1 == 0) return _newer;
-    if (version is! int || version != _version) return _damaged;
+    if (version is! int || version < 1) return _damaged;
 
     final madeAt = json['madeAt'];
-    final tables = soundTables(json['tables']);
+    final tables = soundTables(
+      version == 1 ? _withSittings(json['tables']) : json['tables'],
+    );
     if (!isTime(madeAt) || tables == null) return _damaged;
     final closed = tables['day_logs']!.where((log) => log['closed_on'] != null);
     return Ok(
@@ -59,6 +61,13 @@ abstract final class BackupModel {
       ),
     );
   }
+
+  /// Version 1 was made before there were sittings. A file that says so and has
+  /// them was not written by the app.
+  static Object? _withSittings(Object? tables) =>
+      tables is Map<String, dynamic> && !tables.containsKey('sittings')
+      ? {...tables, 'sittings': <Object?>[]}
+      : null;
 
   static bool _startsLikeOurs(List<int> bytes) =>
       utf8.decode(bytes, allowMalformed: true).startsWith('{"app":"$_app"');

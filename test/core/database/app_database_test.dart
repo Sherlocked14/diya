@@ -28,6 +28,8 @@ void main() {
       _dayLog(day: 23, hours: 16, line: 'x' * 120),
       _goal('x'),
       _goal('x' * 60, repeat: 'once'),
+      _sitting(minutes: 1),
+      _sitting(minutes: 240, secondsBefore: 240 * 60 - 1),
     ]) {
       test(sql, () => run(sql));
     }
@@ -47,11 +49,16 @@ void main() {
         "INSERT INTO lit_targets VALUES ($day, 'a', '2027-01-01T10:00:00')",
         "INSERT INTO read_items VALUES ($day, 'a', '2027-01-01T10:00:00')",
         "INSERT INTO notes (day, text) VALUES ($day, 'a')",
+        _sitting(day: day),
       ],
       _goal(''),
       _goal('   '),
       _goal('x' * 61),
       _goal('x', repeat: 'weekly'),
+      _sitting(minutes: 0),
+      _sitting(minutes: 241),
+      _sitting(secondsBefore: -1),
+      _sitting(secondsBefore: 45 * 60),
       for (final date in _badDates) ..._insertsOfDate(date),
       for (final moment in _badMoments) ..._insertsOfMoment(moment),
     ]) {
@@ -62,6 +69,16 @@ void main() {
       await run(_journey());
       await expectLater(
         run(_journey()),
+        throwsMessage('UNIQUE constraint failed'),
+      );
+    });
+
+    test('a second sitting that has not stopped', () async {
+      await run(_sitting());
+      await run(_sitting());
+      await run(_sitting(stoppedAt: null));
+      await expectLater(
+        run(_sitting(stoppedAt: null)),
         throwsMessage('UNIQUE constraint failed'),
       );
     });
@@ -367,6 +384,19 @@ String _goal(String text, {String repeat = 'daily'}) =>
     'INSERT INTO goals (text, repeat, created_on) '
     "VALUES ('$text', '$repeat', '2027-01-01')";
 
+String _sitting({
+  int day = 8,
+  String beganAt = '2027-01-08T10:00:00',
+  int minutes = 45,
+  int secondsBefore = 0,
+  String? stoppedAt = '2027-01-08T10:30:00',
+}) {
+  final stopped = stoppedAt == null ? 'NULL' : "'$stoppedAt'";
+  return 'INSERT INTO sittings '
+      '(day, target_id, began_at, minutes, seconds_before, stopped_at) '
+      "VALUES ($day, 'a', '$beganAt', $minutes, $secondsBefore, $stopped)";
+}
+
 List<String> _insertsOfDate(String date) {
   const log = 'INSERT INTO day_logs (day, hours, line, closed_on)';
   const goal = 'INSERT INTO goals (text, repeat, created_on, removed_on)';
@@ -385,5 +415,7 @@ List<String> _insertsOfMoment(String moment) {
     "INSERT INTO lit_targets VALUES (4, 'a', '$moment')",
     "INSERT INTO read_items VALUES (4, 'a', '$moment')",
     "$log VALUES (4, 8, '', '$moment')",
+    _sitting(beganAt: moment),
+    _sitting(stoppedAt: moment),
   ];
 }
