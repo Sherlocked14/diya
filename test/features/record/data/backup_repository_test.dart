@@ -183,7 +183,7 @@ void main() {
         expect(file.uri.pathSegments.last, 'diya-backup-2027-01-06.json');
         final json = jsonDecode(file.readAsStringSync()) as Json;
         expect(json['app'], 'diya');
-        expect(json['backupVersion'], 1);
+        expect(json['backupVersion'], 2);
         expect(json['madeAt'], '2027-01-07T03:59:00.000');
         expect(json['tables'], await rawTables(db));
       },
@@ -326,7 +326,7 @@ void main() {
     });
 
     test('a newer version before looking at the rest', () async {
-      for (final version in [2, 99, 1e300]) {
+      for (final version in [3, 99, 1e300]) {
         expect(
           await problemWith(
             utf8.encode('{"app":"diya","backupVersion":$version,"tables":7}'),
@@ -410,6 +410,7 @@ void main() {
         'notes',
         'goals',
         'goal_ticks',
+        'sittings',
       ]) ...{
         'no $table': (json) => (json['tables'] as Json).remove(table),
         '$table as an object': (json) =>
@@ -442,6 +443,7 @@ void main() {
           'lit_targets',
           'read_items',
           'notes',
+          'sittings',
         ])
           '$table on day $day ${day.runtimeType}': (json) =>
               row(json, table)['day'] = day,
@@ -479,6 +481,11 @@ void main() {
         ('goals', 'id'),
         ('day_logs', 'hours'),
         ('day_logs', 'line'),
+        ('sittings', 'id'),
+        ('sittings', 'target_id'),
+        ('sittings', 'began_at'),
+        ('sittings', 'minutes'),
+        ('sittings', 'seconds_before'),
       ])
         '$table without $column': (json) => row(json, table)[column] = null,
 
@@ -486,6 +493,8 @@ void main() {
         ('day_logs', 'closed_at'),
         ('lit_targets', 'lit_at'),
         ('read_items', 'read_at'),
+        ('sittings', 'began_at'),
+        ('sittings', 'stopped_at'),
       ])
         for (final time in [
           '',
@@ -540,6 +549,21 @@ void main() {
         },
       'a tick for a goal that is not there': (json) =>
           row(json, 'goal_ticks')['goal_id'] = 3,
+
+      for (final minutes in [0, 241, 45.0, '45'])
+        'a sitting of $minutes ${minutes.runtimeType}': (json) =>
+            row(json, 'sittings')['minutes'] = minutes,
+      for (final seconds in [-1, 45 * 60, 0.0])
+        'a sitting with $seconds seconds before ${seconds.runtimeType}': (
+          json,
+        ) => row(json, 'sittings')['seconds_before'] = seconds,
+      'a sitting numbered too high': (json) =>
+          row(json, 'sittings')['id'] = 1000000003,
+      'a sitting numbered 0': (json) => row(json, 'sittings')['id'] = 0,
+      'two sittings that have not stopped': (json) =>
+          row(json, 'sittings')['stopped_at'] = null,
+      'sittings from before there were any': (json) =>
+          json['backupVersion'] = 1,
     };
     for (final MapEntry(key: name, value: change) in changes.entries) {
       test(name, () async => expect(await problemAfter(change), _damaged));
@@ -589,6 +613,9 @@ void main() {
         row(json, 'goals')['text'] = '\u{1F3AF}' * 60;
         row(json, 'notes')['day'] = 23;
         row(json, 'begun_days')['day'] = 1;
+        row(json, 'sittings')
+          ..['minutes'] = 240
+          ..['seconds_before'] = 240 * 60 - 1;
         row(json, 'lit_targets')['lit_at'] = '2028-02-29T23:59:59.999 -14:59';
       });
       expect(problem, isNull);
@@ -632,6 +659,17 @@ void main() {
     test('changes nothing if the database is closed', () async {
       await target.close();
       expect(await repositoryOf(target).restore(backup), isA<Err<void>>());
+    });
+
+    test('one from before there were sittings has none', () async {
+      final file = File('test/fixtures/backup_v1.json');
+      final json = jsonDecode(file.readAsStringSync()) as Json;
+      final old = await checked(file);
+      expect(await repositoryOf(target).restore(old), isA<Ok<void>>());
+      expect(await rawTables(target), {
+        ...json['tables'] as Json,
+        'sittings': isEmpty,
+      });
     });
 
     test('uses what was checked, even if the file changes after', () async {

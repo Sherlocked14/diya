@@ -18,6 +18,7 @@ import 'package:diya/features/plan/data/plan_day_codec_impl.dart';
 import 'package:diya/features/record/domain/entities/backup.dart';
 import 'package:diya/features/record/domain/repositories/backup_exchange.dart';
 import 'package:diya/features/record/domain/repositories/backup_repository.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_repositories.dart';
@@ -69,6 +70,23 @@ class StoredJourney {
       now = DateTime(2027, 1, 6, 20);
       await closeDay(day: 6, hours: 7, line: 'Again');
       await reopenDay(6);
+      for (final (before, stoppedAt) in [
+        (0, now.add(const Duration(minutes: 30))),
+        (30 * 60, null),
+      ]) {
+        await db
+            .into(db.sittings)
+            .insert(
+              SittingsCompanion.insert(
+                day: 6,
+                targetId: 'd06-build',
+                beganAt: now,
+                minutes: 45,
+                secondsBefore: before,
+                stoppedAt: Value(stoppedAt),
+              ),
+            );
+      }
       await goals.add('Walk', GoalRepeat.daily, const AppDate(2027, 1, 4));
       await goals.add('Call home', GoalRepeat.once, const AppDate(2027, 1, 5));
       await goals.setTicked(1, const AppDate(2027, 1, 4), ticked: true);

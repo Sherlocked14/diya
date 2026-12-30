@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:diya/core/database/app_database.steps.dart';
 import 'package:diya/core/database/app_date_converter.dart';
 import 'package:diya/core/database/tables.dart';
 import 'package:diya/core/time/app_date.dart';
@@ -18,6 +19,7 @@ part 'app_database.g.dart';
     Notes,
     Goals,
     GoalTicks,
+    Sittings,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -26,10 +28,20 @@ class AppDatabase extends _$AppDatabase {
   static const _pause = Duration(seconds: 1);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    // All or nothing. Android may stop the app halfway, and a table that is
+    // already there would keep the database from ever opening again.
+    onUpgrade: (m, from, to) => transaction(
+      () => stepByStep(
+        from1To2: (m, schema) async {
+          await m.createTable(schema.sittings);
+          await m.createIndex(schema.oneUnstoppedSitting);
+        },
+      )(m, from, to),
+    ),
     // SQLite ignores foreign keys unless each connection asks for them.
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
