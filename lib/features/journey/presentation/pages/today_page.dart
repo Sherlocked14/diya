@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:diya/core/time/moment_cubit.dart';
 import 'package:diya/core/time/prahar.dart';
+import 'package:diya/features/journey/presentation/cubits/sitting_times_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/today_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/today_state.dart';
 import 'package:diya/features/journey/presentation/widgets/open_day_view.dart';
@@ -16,6 +17,7 @@ class TodayPage extends StatelessWidget {
   const new({
     required this.onOpenDay,
     required this.onOpenVerse,
+    required this.onSit,
     required this.onCloseDay,
     required this.onOpenRecord,
     super.key,
@@ -26,6 +28,9 @@ class TodayPage extends StatelessWidget {
 
   /// Told the number of the day whose verse to open.
   final ValueChanged<int> onOpenVerse;
+
+  /// Told the day and the lamp to sit with.
+  final void Function(int day, String targetId) onSit;
 
   final VoidCallback onCloseDay;
   final VoidCallback onOpenRecord;
@@ -44,11 +49,13 @@ class TodayPage extends StatelessWidget {
               prahar: context.select<MomentCubit, Prahar>(
                 (moment) => moment.state.prahar,
               ),
+              times: context.watch<SittingTimesCubit>().state,
               onToggle: (target) {
                 if (!cubit.toggleTarget(target)) return;
                 // The last lamp ends the day's work, so it is felt as more.
                 cubit.isEachTargetLit ? Haptics.finished() : Haptics.light();
               },
+              onSit: (target) => onSit(day.number, target.id),
               onOpenDay: () => onOpenDay(day.number),
               onOpenVerse: () => onOpenVerse(day.number),
               onCloseDay: onCloseDay,

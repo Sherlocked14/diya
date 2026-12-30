@@ -8,6 +8,7 @@ import 'package:diya/features/goals/presentation/cubits/goals_cubit.dart';
 import 'package:diya/features/goals/presentation/pages/goals_page.dart';
 import 'package:diya/features/journey/presentation/cubits/close_day_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/lotus_cubit.dart';
+import 'package:diya/features/journey/presentation/cubits/sitting_times_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/start_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/today_cubit.dart';
 import 'package:diya/features/journey/presentation/pages/close_day_page.dart';
@@ -98,11 +99,19 @@ class TodayRoute extends GoRouteData with $TodayRoute {
   const new();
 
   @override
-  Widget build(BuildContext context, GoRouterState state) => BlocProvider(
-    create: (context) => TodayCubit(getIt(), getIt(), getIt(), context.read()),
+  Widget build(BuildContext context, GoRouterState state) => MultiBlocProvider(
+    providers: [
+      BlocProvider(
+        create: (context) =>
+            TodayCubit(getIt(), getIt(), getIt(), context.read()),
+      ),
+      BlocProvider(create: (_) => SittingTimesCubit(getIt())),
+    ],
     child: TodayPage(
       onOpenDay: (day) => _openOverTabs(context, DayRoute(day).location),
       onOpenVerse: (day) => _openOverTabs(context, VerseRoute(day).location),
+      onSit: (day, targetId) =>
+          _openOverTabs(context, LotusRoute(day, targetId).location),
       onCloseDay: () => _openOverTabs(context, const CloseDayRoute().location),
       onOpenRecord: () => const RecordRoute().go(context),
     ),
