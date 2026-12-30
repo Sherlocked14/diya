@@ -1,3 +1,4 @@
+import 'package:diya/shared/widgets/hills.dart';
 import 'package:diya/shared/widgets/lamp_shape.dart';
 import 'package:diya/shared/widgets/sky.dart';
 import 'package:flutter/foundation.dart';
@@ -16,8 +17,6 @@ class SkyPainter extends CustomPainter {
   static const _lampGap = 38.0;
   static const _lampScale = 1.35;
 
-  static const _starColor = Color(0xFFF3ECD4);
-  static const _flameColor = Color(0xFFFFD36B);
   static const _unlitBowl = Color(0xFF2A1220);
 
   static const _stars = [
@@ -46,33 +45,6 @@ class SkyPainter extends CustomPainter {
     ..quadraticBezierTo(306, 146, 306, 170)
     ..lineTo(306, 344)
     ..close();
-
-  /// From the farthest to the nearest.
-  @visibleForTesting
-  static final hills = [
-    Path()
-      ..moveTo(0, 262)
-      ..quadraticBezierTo(60, 220, 118, 250)
-      ..quadraticBezierTo(176, 280, 232, 234)
-      ..quadraticBezierTo(288, 188, 340, 256)
-      ..lineTo(340, 356)
-      ..lineTo(0, 356)
-      ..close(),
-    Path()
-      ..moveTo(0, 292)
-      ..quadraticBezierTo(80, 258, 160, 284)
-      ..quadraticBezierTo(240, 310, 340, 276)
-      ..lineTo(340, 356)
-      ..lineTo(0, 356)
-      ..close(),
-    Path()
-      ..moveTo(0, 318)
-      ..quadraticBezierTo(100, 300, 190, 314)
-      ..quadraticBezierTo(280, 328, 340, 306)
-      ..lineTo(340, 356)
-      ..lineTo(0, 356)
-      ..close(),
-  ];
 
   final Sky sky;
 
@@ -109,13 +81,13 @@ class SkyPainter extends CustomPainter {
     );
     if (sky.starOpacity > 0) {
       final paint = Paint()
-        ..color = _starColor.withValues(alpha: sky.starOpacity);
+        ..color = Sky.starColor.withValues(alpha: sky.starOpacity);
       for (final (center, radius) in _stars) {
         canvas.drawCircle(center, radius, paint);
       }
     }
     canvas.drawCircle(sky.sunAt, sunRadius, Paint()..color = colors.sun);
-    for (final (i, hill) in hills.indexed) {
+    for (final (i, hill) in Hills.shapes.indexed) {
       canvas.drawPath(hill, Paint()..color = colors.hills[i]);
     }
   }
@@ -135,7 +107,7 @@ class SkyPainter extends CustomPainter {
           ..translate(base.dx, base.dy)
           ..scale(flame)
           ..translate(-base.dx, -base.dy)
-          ..drawPath(LampShape.flame, Paint()..color = _flameColor)
+          ..drawPath(LampShape.flame, Paint()..color = LampShape.flameColor)
           ..restore();
       }
       canvas

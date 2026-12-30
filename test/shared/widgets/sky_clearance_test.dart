@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:diya/core/theme/diya_colors.dart';
 import 'package:diya/core/time/prahar.dart';
+import 'package:diya/shared/widgets/hills.dart';
 import 'package:diya/shared/widgets/sky.dart';
 import 'package:diya/shared/widgets/sky_painter.dart';
 import 'package:diya/shared/widgets/sky_window.dart';
@@ -89,7 +90,7 @@ void main() {
               for (final point in _edge(ink.inflate(5))) {
                 expect(SkyPainter.arch.contains(point), isTrue, reason: reason);
                 expect(
-                  SkyPainter.hills.first.contains(point),
+                  Hills.shapes.first.contains(point),
                   isFalse,
                   reason: reason,
                 );
