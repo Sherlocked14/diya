@@ -44,6 +44,19 @@ void main() {
     expect(timeKept(const [], day: 8, now: evening), Duration.zero);
   });
 
+  test('the hours of a day are its time to the nearest hour, 1 to 16', () {
+    for (final (kept, hours) in [
+      (1, 1),
+      (89, 1),
+      (90, 2),
+      (149, 2),
+      (200, 3),
+      (20 * 60, 16),
+    ]) {
+      expect(hoursOf(minutes(kept)), hours, reason: '$kept minutes');
+    }
+  });
+
   test('the last sitting with a lamp is that of its own day', () {
     Sitting? last(int day, String targetId) =>
         lastSitting(all, day: day, targetId: targetId);

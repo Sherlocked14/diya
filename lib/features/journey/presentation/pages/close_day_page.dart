@@ -16,7 +16,9 @@ import 'package:diya/shared/widgets/page_section.dart';
 import 'package:diya/shared/widgets/save_failed.dart';
 import 'package:diya/shared/widgets/unreadable_page.dart';
 import 'package:diya/shared/widgets/whole_words.dart';
+import 'package:diya/shared/wording/counted.dart';
 import 'package:diya/shared/wording/number_word.dart';
+import 'package:diya/shared/wording/time_sat.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -58,8 +60,15 @@ class _Closing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final CloseDayReady(:title, :unlit, :hours, :line, :isSaving, :hasFailed) =
-        state;
+    final CloseDayReady(
+      :title,
+      :unlit,
+      :minutesSat,
+      :hours,
+      :line,
+      :isSaving,
+      :hasFailed,
+    ) = state;
     final text = context.text;
     return Scaffold(
       body: SafeArea(
@@ -90,6 +99,18 @@ class _Closing extends StatelessWidget {
                         const SizedBox(height: Space.s),
                         Text(_lampsLeft(unlit), style: text.body),
                         PageSection('Hours today', [
+                          if (minutesSat > 0) ...[
+                            Text(
+                              'You sat for ${timeSat(minutesSat)}',
+                              semanticsLabel:
+                                  'You sat for '
+                                  '${counted(minutesSat, 'minute')}',
+                              style: text.body.copyWith(
+                                color: context.colors.soft,
+                              ),
+                            ),
+                            const SizedBox(height: Space.s),
+                          ],
                           DiyaStepper(
                             value: hours,
                             valueLabel: hours == 1 ? '1 hour' : '$hours hours',

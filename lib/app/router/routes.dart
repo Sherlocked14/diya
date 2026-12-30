@@ -232,7 +232,7 @@ class CloseDayRoute extends GoRouteData with $CloseDayRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) => BlocProvider(
-    create: (_) => CloseDayCubit(getIt(), getIt(), getIt(), getIt()),
+    create: (_) => CloseDayCubit(getIt(), getIt(), getIt(), getIt(), getIt()),
     child: CloseDayPage(onBack: () => _goBack(context)),
   );
 }
