@@ -32,7 +32,8 @@ class PondStretch extends StatelessWidget {
   final Prahar prahar;
   final ValueListenable<double> seconds;
 
-  /// The place in the day of the lotus that is told about, if any.
+  /// The place in the day of the lotus that is told about, if any. It may have
+  /// gone meanwhile, when the phone's clock is moved back.
   final int? chosen;
 
   final ValueChanged<int> onChosen;
@@ -121,7 +122,10 @@ class _Words extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = context.text.body.copyWith(color: context.colors.soft);
     final spoken = counted(day.minutes, 'minute');
-    final told = chosen == null ? null : day.lotuses[chosen!].words;
+    final told = switch (chosen) {
+      null => null,
+      final i => day.lotuses.elementAtOrNull(i)?.words,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -132,7 +136,8 @@ class _Words extends StatelessWidget {
         ),
         Semantics(
           sortKey: const OrdinalSortKey(1),
-          // Room for two lines, so the days below stay where they are.
+          // Room for two lines, so the days below stay where they are. Only
+          // very large text may need more.
           child: Stack(
             children: [
               Visibility.maintain(

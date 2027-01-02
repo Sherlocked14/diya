@@ -169,12 +169,19 @@ void main() {
     expect(felt, [tick, tick, tick, tick]);
   });
 
-  testWidgets('a tap moves nothing', (tester) async {
+  testWidgets('a tap moves nothing, also where the words need two lines', (
+    tester,
+  ) async {
     setScreen(tester, const Size(360, 2000));
-    await open(tester, few());
-    final below = find.text('Day 8, ${planDay(8).title}');
+    await open(tester, [
+      sittingAt(after(-900), day: 1, targetId: 'd01-build'),
+      sittingAt(after(-800), day: 15, targetId: 'd15-sync-offline-entry'),
+    ]);
+    final below = find.text('Day 1, ${planDay(1).title}');
     final before = tester.getTopLeft(below);
-    await tap(tester, '90 minutes with ${text(9, 'd09-build')}');
+    final words = '45 minutes with ${text(15, 'd15-sync-offline-entry')}';
+    await tap(tester, words);
+    expect(tester.getSize(find.text(words)).height, 48);
     expect(tester.getTopLeft(below), before);
   });
 
@@ -233,6 +240,24 @@ void main() {
     }
     await tester.pumpWidget(const SizedBox());
     expect(alive, isEmpty);
+
+    // A new hour and a lotus that has opened further take new pictures.
+    setScreen(tester, const Size(360, 2000));
+    await open(tester, few());
+    expect(alive, hasLength(3));
+    for (final hour in [0, 3, 6]) {
+      now = DateTime(2027, 1, 2, hour);
+      await atNow(() async {
+        tester.element(find.byType(PondPage)).read<MomentCubit>().refresh();
+        sittings.deliver([
+          ...few().take(2),
+          sittingAt(after(-700), day: 9, minutes: 90, stopped: 10 + hour),
+        ]);
+        await tester.pump();
+        await tester.pump();
+      });
+      expect(alive, hasLength(3), reason: 'at $hour');
+    }
   });
 
   testWidgets('the water moves only while it is seen', (tester) async {
@@ -257,28 +282,68 @@ void main() {
     expect(await beats(), 0);
   });
 
+  final lake = find.byWidgetPredicate(
+    (widget) => widget is CustomPaint && widget.painter is LakePainter,
+    skipOffstage: false,
+  );
+
   testWidgets('the lake is not drawn once it has scrolled away', (
     tester,
   ) async {
-    bool isDrawn() => tester
-        .widgetList<CustomPaint>(find.byType(CustomPaint))
-        .any((paint) => paint.painter is LakePainter);
+    /// A picture that is out of sight waits to be drawn until it is back.
+    Future<bool> isDrawn() async {
+      await tester.pump(const Duration(milliseconds: 100));
+      return !tester.renderObject(lake).debugNeedsPaint;
+    }
 
     await open(tester, many());
-    expect(isDrawn(), isTrue);
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -900));
+    expect(await isDrawn(), isTrue);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -1500));
     await tester.pump();
-    expect(isDrawn(), isFalse);
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, 900));
+    expect(await isDrawn(), isFalse);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 1500));
     await tester.pump();
-    expect(isDrawn(), isTrue);
+    expect(await isDrawn(), isTrue);
+  });
+
+  testWidgets('the lake stays under its words when the phone is turned', (
+    tester,
+  ) async {
+    for (final count in [1, 2, 3]) {
+      setScreen(tester, const Size(800, 360));
+      await open(tester, few().take(count).toList());
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -900));
+      await tester.pump();
+      tester.view.physicalSize = const Size(360, 800);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      final scrolled = tester
+          .state<ScrollableState>(find.byType(Scrollable))
+          .position
+          .pixels;
+      expect(tester.getTopLeft(lake).dy, -scrolled, reason: '$count');
+    }
+  });
+
+  testWidgets('a lotus that is told about can disappear', (tester) async {
+    setScreen(tester, const Size(360, 2000));
+    await open(tester, [
+      sittingAt(after(-900)),
+      sittingAt(DateTime(2027, 1, 1, 20, 50), targetId: 'd08-practise'),
+    ]);
+    await tap(tester, '10 of 45 minutes with ${text(8, 'd08-practise')}');
+    now = DateTime(2027, 1, 1, 20);
+    await atNow(() async {
+      leaveAndComeBack(tester);
+      await tester.pump();
+    });
+    expect(tester.takeException(), isNull);
+    expect(find.byType(PondFlower), findsOneWidget);
+    expect(find.text('45 min'), findsOneWidget);
   });
 
   testWidgets('the lake scrolls with the words on it', (tester) async {
     await open(tester, many());
-    final lake = find.byWidgetPredicate(
-      (widget) => widget is CustomPaint && widget.painter is LakePainter,
-    );
     final title = find.text('Your pond');
     final apart = tester.getTopLeft(title) - tester.getTopLeft(lake);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -150));
@@ -316,9 +381,6 @@ void main() {
       for (final size in const [Size(320, 640), Size(360, 780)]) {
         setScreen(tester, size);
         await open(tester, few(), prahar);
-        final lake = find.byWidgetPredicate(
-          (widget) => widget is CustomPaint && widget.painter is LakePainter,
-        );
         final at = await _lake(tester, prahar, tester.getSize(lake));
         for (final (words, color, least) in [
           ('Your pond', colors.cream, 3.0),

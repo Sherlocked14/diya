@@ -50,16 +50,8 @@ class _PondState extends State<_Pond> {
   /// How far below the far shore the words begin, in the lake's own units.
   static const _wordsBelow = 80.0;
 
-  final _scroll = ScrollController();
-
   /// The day and the place in it of the lotus that is told about.
   (int, int)? _chosen;
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
 
   void _choose((int, int) lotus) =>
       setState(() => _chosen = _chosen == lotus ? null : lotus);
@@ -77,79 +69,81 @@ class _PondState extends State<_Pond> {
           statusBarColor: Colors.transparent,
         ),
         child: SlowClock(
-          builder: (context, seconds) => LayoutBuilder(
-            builder: (context, constraints) {
-              final Size(:width, :height) = constraints.biggest;
-              final lake = Size(width, min(width * 540 / 390, height));
-              final frame = LakeFrame.of(lake);
-              return Stack(
-                children: [
-                  // Behind the pond, so that the first lotuses lie on it.
-                  _Lake(
-                    size: lake,
-                    skyHeight: frame.fromTop(LakeFrame.horizon),
-                    scroll: _scroll,
-                    prahar: prahar,
-                    seconds: seconds,
-                  ),
-                  CustomScrollView(
-                    controller: _scroll,
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: _Head(
-                          widget.state,
-                          wordsAt: frame.fromTop(
-                            LakeFrame.horizon + _wordsBelow,
-                          ),
-                          onBack: widget.onBack,
-                        ),
-                      ),
-                      SliverList.builder(
-                        itemCount: days.length,
-                        itemBuilder: (context, i) {
-                          final day = days[i].day;
-                          return PondStretch(
-                            key: ValueKey(day),
-                            day: days[i],
+          builder: (context, seconds) {
+            PondStretch stretch(PondDay day) => PondStretch(
+              key: ValueKey(day.day),
+              day: day,
+              prahar: prahar,
+              seconds: seconds,
+              chosen: _chosen?.$1 == day.day ? _chosen!.$2 : null,
+              onChosen: (lotus) => _choose((day.day, lotus)),
+            );
+
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                final Size(:width, :height) = constraints.biggest;
+                final lake = Size(width, min(width * 540 / 390, height));
+                final frame = LakeFrame.of(lake);
+                return CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Stack(
+                        children: [
+                          _Lake(
+                            size: lake,
+                            skyHeight: frame.fromTop(LakeFrame.horizon),
                             prahar: prahar,
                             seconds: seconds,
-                            chosen: _chosen?.$1 == day ? _chosen!.$2 : null,
-                            onChosen: (lotus) => _choose((day, lotus)),
-                          );
-                        },
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _Head(
+                                widget.state,
+                                wordsAt: frame.fromTop(
+                                  LakeFrame.horizon + _wordsBelow,
+                                ),
+                                onBack: widget.onBack,
+                              ),
+                              // The first lotuses still lie on the lake.
+                              ...days.take(1).map(stretch),
+                            ],
+                          ),
+                        ],
                       ),
-                      const SliverSafeArea(
-                        top: false,
-                        sliver: SliverToBoxAdapter(
-                          child: SizedBox(height: Space.l),
-                        ),
+                    ),
+                    SliverList.builder(
+                      itemCount: max(0, days.length - 1),
+                      itemBuilder: (_, i) => stretch(days[i + 1]),
+                    ),
+                    const SliverSafeArea(
+                      top: false,
+                      sliver: SliverToBoxAdapter(
+                        child: SizedBox(height: Space.l),
                       ),
-                    ],
-                  ),
-                ],
-              );
-            },
-          ),
+                    ),
+                  ],
+                );
+              },
+            );
+          },
         ),
       ),
     );
   }
 }
 
-/// The sky, the hills and the first of the water. It moves with the pond, and
-/// is not drawn once it has left the screen.
+/// The sky, the hills and the first of the water.
 class _Lake extends StatelessWidget {
   const new({
     required this.size,
     required this.skyHeight,
-    required this.scroll,
     required this.prahar,
     required this.seconds,
   });
 
   final Size size;
   final double skyHeight;
-  final ScrollController scroll;
   final Prahar prahar;
   final ValueListenable<double> seconds;
 
@@ -160,41 +154,33 @@ class _Lake extends StatelessWidget {
   Widget build(BuildContext context) {
     final sky = Sky.of(prahar);
     final colors = context.colors;
-    return ListenableBuilder(
-      listenable: scroll,
-      builder: (context, lake) {
-        final gone = scroll.hasClients ? scroll.offset : 0.0;
-        if (gone >= size.height) return const SizedBox.shrink();
-        return Transform.translate(offset: Offset(0, -gone), child: lake);
-      },
-      child: SizedBox.fromSize(
-        size: size,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            RepaintBoundary(
-              child: CustomPaint(
-                painter: LakePainter(
-                  // In step with the water below, which fades to a new hour.
-                  sky: Sky(
-                    colors: colors,
-                    sunAt: sky.sunAt,
-                    starOpacity: sky.starOpacity,
-                  ),
-                  openness: _sun,
-                  seconds: seconds,
+    return SizedBox.fromSize(
+      size: size,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          RepaintBoundary(
+            child: CustomPaint(
+              painter: LakePainter(
+                // In step with the water below, which fades to a new hour.
+                sky: Sky(
+                  colors: colors,
+                  sunAt: sky.sunAt,
+                  starOpacity: sky.starOpacity,
                 ),
+                openness: _sun,
+                seconds: seconds,
               ),
             ),
-            Align(
-              alignment: Alignment.topCenter,
-              child: AnnotatedRegion(
-                value: BackOverSky.statusOver(colors),
-                child: SizedBox(width: size.width, height: skyHeight),
-              ),
+          ),
+          Align(
+            alignment: Alignment.topCenter,
+            child: AnnotatedRegion(
+              value: BackOverSky.statusOver(colors),
+              child: SizedBox(width: size.width, height: skyHeight),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
