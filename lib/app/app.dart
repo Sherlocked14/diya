@@ -3,11 +3,14 @@ import 'dart:async';
 import 'package:diya/app/injection.dart';
 import 'package:diya/app/router/app_router.dart';
 import 'package:diya/app/router/restore_scope.dart';
+import 'package:diya/app/router/routes.dart';
+import 'package:diya/app/startup/bell_keeper.dart';
 import 'package:diya/app/startup/plan_refresher.dart';
 import 'package:diya/app/startup/startup_cubit.dart';
 import 'package:diya/app/startup/startup_failed_page.dart';
 import 'package:diya/app/startup/startup_state.dart';
 import 'package:diya/app/still_page_transitions.dart';
+import 'package:diya/core/bell/bell.dart';
 import 'package:diya/core/result/result.dart';
 import 'package:diya/core/theme/app_theme.dart';
 import 'package:diya/core/time/moment_cubit.dart';
@@ -31,6 +34,8 @@ class _DiyaAppState extends State<DiyaApp> {
   late StartupCubit _startup;
   GoRouter? _router;
   PlanRefresher? _planRefresher;
+  BellKeeper? _bellKeeper;
+  StreamSubscription<BellPlace>? _bellTaps;
   bool _isHoldingFirstFrame = true;
   bool _isRestoring = false;
   String? _restoreFailure;
@@ -47,7 +52,7 @@ class _DiyaAppState extends State<DiyaApp> {
 
   @override
   void dispose() {
-    _planRefresher?.dispose();
+    _stopHelpers();
     _router?.dispose();
     unawaited(_startup.close());
     _releaseFirstFrame();
@@ -75,8 +80,9 @@ class _DiyaAppState extends State<DiyaApp> {
     setState(() => _isRestoring = true);
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
-    _planRefresher?.dispose();
-    _planRefresher = null;
+    _stopHelpers();
+    // The one that is set belongs to what is replaced.
+    getIt<Bell>().cancel();
     _router?.dispose();
     _router = null;
     unawaited(_startup.close());
@@ -117,17 +123,39 @@ class _DiyaAppState extends State<DiyaApp> {
     // its progress, which leaves the wall empty for a moment.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _releaseFirstFrame();
-      if (state is StartupReady) _refreshPlanOnceDrawn();
+      if (state is StartupReady) _startHelpersOnceDrawn(state);
     });
   }
 
   /// The frame that has just ended may have been held back, so the next one is
   /// the first that the owner is sure to see.
-  void _refreshPlanOnceDrawn() => WidgetsBinding.instance
+  void _startHelpersOnceDrawn(StartupReady state) => WidgetsBinding.instance
     ..addPostFrameCallback((_) {
-      if (mounted) _planRefresher = PlanRefresher(getIt());
+      if (!mounted || state != _startup.state) return;
+      _planRefresher = PlanRefresher(getIt());
+      _bellKeeper = BellKeeper(getIt(), getIt(), getIt());
+      _bellTaps = getIt<Bell>().taps.listen(
+        (place) => _onBellTapped(place, state),
+      );
     })
     ..ensureVisualUpdate();
+
+  void _stopHelpers() {
+    _planRefresher?.dispose();
+    _planRefresher = null;
+    _bellKeeper?.dispose();
+    _bellKeeper = null;
+    unawaited(_bellTaps?.cancel());
+    _bellTaps = null;
+  }
+
+  void _onBellTapped(BellPlace place, StartupReady state) {
+    final router = _router;
+    if (router == null || !state.hasBegun.value) return;
+    // Another app can start this one with a place that is in no plan.
+    if (place.day < 1 || place.day > state.totalDays) return;
+    openLotus(router, place);
+  }
 
   void _releaseFirstFrame() {
     if (!_isHoldingFirstFrame) return;

@@ -4,6 +4,7 @@ import 'package:diya/app/injection.dart';
 import 'package:diya/app/router/restore_scope.dart';
 import 'package:diya/app/router/tab_pages.dart';
 import 'package:diya/app/router/tab_shell.dart';
+import 'package:diya/core/bell/bell.dart';
 import 'package:diya/features/goals/presentation/cubits/goals_cubit.dart';
 import 'package:diya/features/goals/presentation/pages/goals_page.dart';
 import 'package:diya/features/journey/presentation/cubits/close_day_cubit.dart';
@@ -215,7 +216,11 @@ class LotusRoute extends GoRouteData with $LotusRoute {
     key: ValueKey((number, targetId)),
     create: (_) =>
         LotusCubit(getIt(), getIt(), getIt(), day: number, targetId: targetId),
-    child: LotusPage(screen: getIt(), onBack: () => _goBack(context)),
+    child: LotusPage(
+      screen: getIt(),
+      bell: getIt(),
+      onBack: () => _goBack(context),
+    ),
   );
 }
 
@@ -227,7 +232,7 @@ class CloseDayRoute extends GoRouteData with $CloseDayRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) => BlocProvider(
-    create: (_) => CloseDayCubit(getIt(), getIt(), getIt(), getIt()),
+    create: (_) => CloseDayCubit(getIt(), getIt(), getIt(), getIt(), getIt()),
     child: CloseDayPage(onBack: () => _goBack(context)),
   );
 }
@@ -260,6 +265,15 @@ void _openOverTabs(BuildContext context, String location) {
   final router = GoRouter.of(context);
   final pages = router.routerDelegate.currentConfiguration;
   if (pages.last is ImperativeRouteMatch) return;
+  unawaited(router.push<void>(location));
+}
+
+/// Opens the lotus at [place] over Today, whatever was open before.
+void openLotus(GoRouter router, BellPlace place) {
+  final location = LotusRoute(place.day, place.targetId).location;
+  final pages = router.routerDelegate.currentConfiguration;
+  if (pages.last.matchedLocation == location) return;
+  router.go(const TodayRoute().location);
   unawaited(router.push<void>(location));
 }
 

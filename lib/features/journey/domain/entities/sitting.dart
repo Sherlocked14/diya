@@ -33,6 +33,9 @@ class Sitting extends Equatable {
   /// Null until something stops it, even if it has ended by itself.
   final DateTime? stoppedAt;
 
+  /// When it is done, unless it is stopped before.
+  DateTime get endsAt => beganAt.add(length - before);
+
   /// The time of this sitting alone, without what was done [before].
   Duration timeAt(DateTime now) {
     final time = (stoppedAt ?? now).difference(beganAt);

@@ -2,9 +2,10 @@ import 'package:equatable/equatable.dart';
 
 /// What has been chosen and typed for closing a day.
 class ClosingDraft extends Equatable {
-  const new({required this.hours, required this.line});
+  const new({required this.line, this.hours});
 
-  final int hours;
+  /// Null until the owner chooses them.
+  final int? hours;
   final String line;
 
   @override

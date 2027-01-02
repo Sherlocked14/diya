@@ -50,6 +50,11 @@ void main() {
     expectAt(600, second, time: 15, progress: 45, isDone: true);
   });
 
+  test('ends when its length is reached', () {
+    expect(sitting().endsAt, at(45));
+    expect(sitting(before: 19).endsAt, at(26));
+  });
+
   test('never counts less than nothing', () {
     expectAt(-60, sitting(), time: 0, progress: 0, isRunning: true);
     expectAt(-60, sitting(before: 30), time: 0, progress: 30, isRunning: true);

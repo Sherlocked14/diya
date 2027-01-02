@@ -21,6 +21,7 @@ final class CloseDayReady extends CloseDayState {
   const new({
     required this.title,
     required this.unlit,
+    required this.minutesSat,
     required this.hours,
     required this.line,
     this.isSaving = false,
@@ -32,6 +33,9 @@ final class CloseDayReady extends CloseDayState {
 
   /// How many lamps are not lit.
   final int unlit;
+
+  /// The time kept on this day when the page was opened. 0 if there is none.
+  final int minutesSat;
 
   final int hours;
   final String line;
@@ -47,6 +51,7 @@ final class CloseDayReady extends CloseDayState {
   List<Object?> get props => [
     title,
     unlit,
+    minutesSat,
     hours,
     line,
     isSaving,

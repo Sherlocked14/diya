@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../helpers/fake_repositories.dart';
+import '../../../helpers/fake_sitting_repository.dart';
 import '../../../helpers/fonts.dart';
 import '../../../helpers/haptics.dart';
 import '../../../helpers/plan_days.dart';
@@ -35,6 +36,7 @@ void main() {
 
   late FakePlanRepository plan;
   late FakeJourneyRepository journey;
+  late FakeSittingRepository sittings;
   late ClosingDrafts drafts;
   late DateTime now;
   late GlobalKey<NavigatorState> navigator;
@@ -43,6 +45,7 @@ void main() {
   setUp(() {
     plan = FakePlanRepository()..deliver();
     journey = FakeJourneyRepository()..deliver(begun(firstDay: 8));
+    sittings = FakeSittingRepository()..deliver([]);
     drafts = ClosingDrafts();
     now = DateTime(2027, 1, 1, 22);
   });
@@ -52,8 +55,13 @@ void main() {
 
   Route<void> route() => MaterialPageRoute(
     builder: (_) => BlocProvider(
-      create: (_) =>
-          CloseDayCubit(plan, journey, CloseDay(plan, journey), drafts),
+      create: (_) => CloseDayCubit(
+        plan,
+        journey,
+        sittings,
+        CloseDay(plan, journey),
+        drafts,
+      ),
       child: CloseDayPage(onBack: () => navigator.currentState!.pop()),
     ),
   );
@@ -213,6 +221,128 @@ void main() {
       );
       await tap(tester, labelled('Fewer hours'), times: 8);
       expect(tester.getSemantics(find.text('1')), isSemantics(label: '1 hour'));
+    });
+  });
+
+  group('the time sat', () {
+    final ten = DateTime(2027, 1, 1, 10);
+
+    /// As much as is asked for, with one lamp after the other.
+    void sit(int minutes, {int day = 8}) => sittings.deliver([
+      for (var done = 0; done < minutes; done += 90)
+        sittingAt(
+          ten.add(Duration(minutes: done)),
+          day: day,
+          targetId: done == 0 ? 'd08-build' : 'd08-practise',
+          minutes: 90,
+          stopped: minutes - done < 90 ? minutes - done : 90,
+        ),
+    ]);
+
+    void expectHours(int hours, {String? sat}) {
+      expect(find.text('$hours'), findsOneWidget);
+      expect(
+        find.textContaining('You sat'),
+        sat == null ? findsNothing : findsOneWidget,
+      );
+      if (sat != null) expect(find.text('You sat for $sat'), findsOneWidget);
+    }
+
+    testWidgets('of every lamp gives the hours', (tester) async {
+      sit(200);
+      await open(tester);
+      expectHours(3, sat: '3 h 20 min');
+      expect(
+        tester.getSemantics(find.text('You sat for 3 h 20 min')),
+        isSemantics(label: 'You sat for 200 minutes'),
+      );
+      await tap(tester, closeButton);
+      expect(journey.saves, [saved(hours: 3)]);
+    });
+
+    testWidgets('includes a lotus that still opens', (tester) async {
+      sittings.deliver([
+        sittingAt(now.subtract(const Duration(minutes: 40)), minutes: 90),
+      ]);
+      await open(tester);
+      expectHours(1, sat: '40 min');
+    });
+
+    testWidgets('leaves 8 hours when there is none', (tester) async {
+      await open(tester);
+      expectHours(8);
+      sit(200, day: 7);
+      await open(tester);
+      expectHours(8);
+      sittings.deliver([sittingAt(now.subtract(const Duration(seconds: 59)))]);
+      await open(tester);
+      expectHours(8);
+    });
+
+    testWidgets('never changes hours that were chosen', (tester) async {
+      sit(60);
+      await open(tester);
+      await tap(tester, labelled('Fewer hours'));
+      sit(200);
+      await open(tester);
+      expectHours(0, sat: '3 h 20 min');
+    });
+
+    testWidgets('still gives the hours after only a line', (tester) async {
+      sit(60);
+      await open(tester);
+      await tester.enterText(field, 'a line');
+      sit(200);
+      await open(tester);
+      expectHours(3, sat: '3 h 20 min');
+      expect(typed(tester), 'a line');
+    });
+
+    testWidgets('leaves what was saved before', (tester) async {
+      sit(200);
+      await open(
+        tester,
+        begun(firstDay: 8, logs: {8: reopenedLog(8, hours: 5)}),
+      );
+      expectHours(5, sat: '3 h 20 min');
+    });
+
+    testWidgets('stands still while the page is open', (tester) async {
+      sittings.deliver([
+        sittingAt(now.subtract(const Duration(minutes: 89)), minutes: 240),
+      ]);
+      await open(tester);
+      expectHours(1, sat: '1 h 29 min');
+      now = now.add(const Duration(minutes: 5));
+      sit(200);
+      await deliver(tester, begun(firstDay: 8));
+      expectHours(1, sat: '1 h 29 min');
+    });
+
+    testWidgets('that cannot be read does not keep the day open', (
+      tester,
+    ) async {
+      sittings.fail();
+      await open(tester);
+      expectHours(8);
+      await tap(tester, closeButton);
+      expect(journey.saves, [saved()]);
+    });
+
+    testWidgets('is waited for, so that the hours never jump', (tester) async {
+      sittings = FakeSittingRepository();
+      await open(tester);
+      expect(find.text('Hours today'), findsNothing);
+      sit(200);
+      await atNow(tester.pumpAndSettle);
+      expectHours(3, sat: '3 h 20 min');
+    });
+
+    testWidgets('fits a small screen with large text', (tester) async {
+      setScreen(tester, const Size(320, 568), textScale: 2);
+      sit(959);
+      await open(tester);
+      expectHours(16, sat: '15 h 59 min');
     });
   });
 

@@ -5,6 +5,7 @@ import 'package:clock/clock.dart';
 import 'package:diya/app/app.dart';
 import 'package:diya/app/injection.dart';
 import 'package:diya/app/startup/startup_cubit.dart';
+import 'package:diya/core/bell/bell.dart';
 import 'package:diya/core/database/app_database.dart';
 import 'package:diya/core/time/app_date.dart';
 import 'package:diya/features/journey/domain/repositories/journey_repository.dart';
@@ -25,6 +26,7 @@ import 'package:material_ui/material_ui.dart';
 import '../helpers/backup.dart';
 import '../helpers/configure_offline.dart';
 import '../helpers/database.dart';
+import '../helpers/fake_bell.dart';
 import '../helpers/fake_network.dart';
 import '../helpers/lifecycle.dart';
 import '../helpers/plan_days.dart';
@@ -38,6 +40,7 @@ void main() {
   late FakeBackupExchange exchange;
   late _Connections connections;
   late FakeNetwork network;
+  late FakeBell bell;
   final field = find.byType(EditableText);
 
   setUp(() {
@@ -48,6 +51,7 @@ void main() {
     exchange = FakeBackupExchange();
     connections = _Connections();
     network = FakeNetwork();
+    bell = FakeBell();
   });
 
   Future<void> configure() async {
@@ -58,6 +62,8 @@ void main() {
       network: network,
       exchange: exchange,
     );
+    await getIt.unregister<Bell>();
+    getIt.registerSingleton<Bell>(bell);
   }
 
   /// Lets the real database and files answer.
@@ -175,6 +181,25 @@ void main() {
     await stored.closeDay(day: 4, hours: 9, line: 'It works.');
     await stored.beginNextDay();
   }
+
+  testWidgets(
+    'the bell of before goes, and a sitting in the backup gets its own',
+    (tester) => atNow(DateTime(2027, 1, 1, 20), () async {
+      await begin(tester, (stored) async {
+        await begun(stored);
+        await stored.sittings.begin(
+          day: 5,
+          targetId: 'd05-build',
+          length: const Duration(minutes: 45),
+        );
+      });
+      final set = bell.set;
+      expect(set!.time, DateTime(2027, 1, 1, 20, 45));
+      await export(tester);
+      await restore(tester);
+      expect(bell.calls, [set, 'cancel', set]);
+    }),
+  );
 
   testWidgets(
     'export, change things, restore: Today shows the old state, and still '

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:clock/clock.dart';
+import 'package:diya/core/bell/bell.dart';
 import 'package:diya/core/screen/screen_awake.dart';
 import 'package:diya/core/theme/space.dart';
 import 'package:diya/core/theme/theme_context.dart';
@@ -11,6 +12,7 @@ import 'package:diya/features/journey/presentation/cubits/lotus_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/lotus_state.dart';
 import 'package:diya/features/journey/presentation/widgets/length_choice.dart';
 import 'package:diya/features/journey/presentation/widgets/lotus_scene.dart';
+import 'package:diya/features/journey/presentation/widgets/mute_bell.dart';
 import 'package:diya/features/journey/presentation/widgets/stay_awake.dart';
 import 'package:diya/shared/haptics.dart';
 import 'package:diya/shared/widgets/content_width.dart';
@@ -26,9 +28,15 @@ import 'package:material_ui/material_ui.dart';
 
 /// A lake where a lotus opens for as long as the owner sits with one lamp.
 class LotusPage extends StatelessWidget {
-  const new({required this.screen, required this.onBack, super.key});
+  const new({
+    required this.screen,
+    required this.bell,
+    required this.onBack,
+    super.key,
+  });
 
   final ScreenAwake screen;
+  final Bell bell;
 
   /// Called when the owner goes back, and when there is nothing to do here.
   final VoidCallback onBack;
@@ -52,10 +60,18 @@ class LotusPage extends StatelessWidget {
       LotusShown() => StayAwake(
         screen: screen,
         isOn: state is LotusOpening,
-        child: _Lake(state, onBack: onBack),
+        child: MuteBell(
+          bell: bell,
+          place: _placeOf(context.read()),
+          isOn: state is LotusOpening || state is LotusOpen,
+          child: _Lake(state, onBegun: bell.ask, onBack: onBack),
+        ),
       ),
     },
   );
+
+  static BellPlace _placeOf(LotusCubit cubit) =>
+      (day: cubit.day, targetId: cubit.targetId);
 }
 
 /// Not so when a new sitting is thrown away and an older one is shown again.
@@ -65,12 +81,16 @@ bool _hasJustOpened(LotusState before, LotusState state) =>
     before.sitting.beganAt == state.sitting.beganAt;
 
 class _Lake extends StatelessWidget {
-  const new(this.state, {required this.onBack});
+  const new(this.state, {required this.onBegun, required this.onBack});
 
   /// The lotus is worth scrolling for below this.
   static const _leastHeight = 120.0;
 
   final LotusShown state;
+
+  /// Called once a new sitting is saved.
+  final VoidCallback onBegun;
+
   final VoidCallback onBack;
 
   @override
@@ -87,7 +107,7 @@ class _Lake extends StatelessWidget {
             child: CustomScrollView(
               reverse: true,
               slivers: [
-                SliverToBoxAdapter(child: _Words(state)),
+                SliverToBoxAdapter(child: _Words(state, onBegun: onBegun)),
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: ConstrainedBox(
@@ -160,9 +180,10 @@ class _View extends StatelessWidget {
 }
 
 class _Words extends StatelessWidget {
-  const new(this.state);
+  const new(this.state, {required this.onBegun});
 
   final LotusShown state;
+  final VoidCallback onBegun;
 
   @override
   Widget build(BuildContext context) {
@@ -188,7 +209,7 @@ class _Words extends StatelessWidget {
                 ),
                 if (other != null) _OtherLotus(other, when: 'begin'),
                 const SizedBox(height: Space.m),
-                _button('Begin', cubit.begin),
+                _button('Begin', () => _begin(cubit)),
               ],
               LotusOpening(:final minutesLeft) => [
                 _Title(lamp),
@@ -241,6 +262,12 @@ class _Words extends StatelessWidget {
   Widget _again(String label, LotusCubit cubit) => Center(
     child: DiyaLink(label: label, onPressed: _unlessSaving(cubit.sitAgain)),
   );
+
+  Future<bool> _begin(LotusCubit cubit) async {
+    final isSaved = await cubit.begin();
+    if (isSaved) onBegun();
+    return isSaved;
+  }
 
   static Future<void> _feel(Future<bool> Function() save) async {
     if (await save()) Haptics.light();

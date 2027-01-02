@@ -9,16 +9,28 @@ void main() {
   final manifest = File('android/app/src/main/AndroidManifest.xml')
       .readAsStringSync();
 
-  test('release builds may use the internet', () {
-    expect(
-      manifest,
-      contains('<uses-permission android:name="android.permission.INTERNET"/>'),
-    );
+  test('release builds ask for these three and nothing else', () {
+    const asked = ['INTERNET', 'POST_NOTIFICATIONS', 'USE_EXACT_ALARM'];
+    for (final name in asked) {
+      expect(
+        manifest,
+        contains('<uses-permission android:name="android.permission.$name"/>'),
+      );
+    }
+    expect('<uses-permission'.allMatches(manifest), hasLength(asked.length));
+    expect('android.permission.'.allMatches(manifest), hasLength(asked.length));
   });
 
-  test('and ask for nothing else', () {
-    expect('<uses-permission'.allMatches(manifest), hasLength(1));
-    expect('android.permission.'.allMatches(manifest), hasLength(1));
+  test('no other app can ring the bell', () {
+    expect(
+      manifest,
+      matches(
+        RegExp(
+          r'<receiver\s+android:name="\.BellReceiver"\s+'
+          r'android:exported="false"\s*/>',
+        ),
+      ),
+    );
   });
 
   // Android adds what the plugins ask for to what the app asks for.
