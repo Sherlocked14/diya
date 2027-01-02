@@ -40,6 +40,8 @@ void main() {
   final yes = find.text('Replace everything');
   final no = find.text('Keep what I have');
 
+  const pond = Key('pond');
+
   setUpAll(loadFonts);
 
   setUp(() {
@@ -62,7 +64,10 @@ void main() {
     JourneyProgress? progress,
     PageController? pages,
   ]) => atNow(() async {
-    final page = RecordPage(onOpenVerse: opened.add);
+    final page = RecordPage(
+      pond: const SizedBox(key: pond, height: 40),
+      onOpenVerse: opened.add,
+    );
     if (progress != null) journey.deliver(progress);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(
@@ -128,6 +133,17 @@ void main() {
       null;
 
   group('the totals', () {
+    testWidgets('the pond lies above the hours, and is there before the first '
+        'day is closed', (tester) async {
+      await open(tester, begun());
+      expect(find.byKey(pond), findsOneWidget);
+      await open(tester, two());
+      expect(
+        tester.getRect(find.byKey(pond)).bottom,
+        lessThanOrEqualTo(tester.getRect(find.byType(HoursChart)).top),
+      );
+    });
+
     testWidgets('totals leave out days finished before the app', (
       tester,
     ) async {

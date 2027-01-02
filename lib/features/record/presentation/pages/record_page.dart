@@ -22,7 +22,10 @@ import 'package:material_ui/material_ui.dart';
 
 /// The fourth tab: what has been done, and the way to back it up.
 class RecordPage extends StatelessWidget {
-  const new({required this.onOpenVerse, super.key});
+  const new({required this.pond, required this.onOpenVerse, super.key});
+
+  /// What the hours have grown into, which takes no room before there is any.
+  final Widget pond;
 
   /// Told the number of the day whose verse to open.
   final ValueChanged<int> onOpenVerse;
@@ -46,7 +49,9 @@ class RecordPage extends StatelessWidget {
           onRetry: context.read<RecordCubit>().retry,
         ),
         RecordReady() => Scaffold(
-          body: SafeArea(child: _Record(state, onOpenVerse: onOpenVerse)),
+          body: SafeArea(
+            child: _Record(state, pond: pond, onOpenVerse: onOpenVerse),
+          ),
         ),
       },
     ),
@@ -54,9 +59,10 @@ class RecordPage extends StatelessWidget {
 }
 
 class _Record extends StatelessWidget {
-  const new(this.state, {required this.onOpenVerse});
+  const new(this.state, {required this.pond, required this.onOpenVerse});
 
   final RecordReady state;
+  final Widget pond;
   final ValueChanged<int> onOpenVerse;
 
   @override
@@ -87,6 +93,7 @@ class _Record extends StatelessWidget {
                         _summary,
                         style: text.body.copyWith(color: context.colors.soft),
                       ),
+                      pond,
                       if (entries.isNotEmpty) ...[
                         const SizedBox(height: Space.l),
                         HoursChart(

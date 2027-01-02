@@ -10,6 +10,7 @@ import 'package:diya/core/time/prahar.dart';
 import 'package:diya/features/journey/domain/entities/sitting.dart';
 import 'package:diya/features/journey/presentation/cubits/lotus_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/lotus_state.dart';
+import 'package:diya/features/journey/presentation/widgets/back_over_sky.dart';
 import 'package:diya/features/journey/presentation/widgets/length_choice.dart';
 import 'package:diya/features/journey/presentation/widgets/lotus_scene.dart';
 import 'package:diya/features/journey/presentation/widgets/mute_bell.dart';
@@ -22,7 +23,6 @@ import 'package:diya/shared/widgets/save_failed.dart';
 import 'package:diya/shared/widgets/unreadable_page.dart';
 import 'package:diya/shared/widgets/whole_words.dart';
 import 'package:diya/shared/wording/counted.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -144,39 +144,21 @@ class _View extends StatelessWidget {
   final VoidCallback onBack;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    // Only the hours of daylight are this bright.
-    final isPale = colors.skyTop.computeLuminance() > 0.2;
-    return AnnotatedRegion(
-      value: (isPale ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light)
-          .copyWith(statusBarColor: Colors.transparent),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          LotusScene(
-            prahar: context.select<MomentCubit, Prahar>(
-              (moment) => moment.state.prahar,
-            ),
-            openness: openness,
+  Widget build(BuildContext context) => AnnotatedRegion(
+    value: BackOverSky.statusOver(context.colors),
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        LotusScene(
+          prahar: context.select<MomentCubit, Prahar>(
+            (moment) => moment.state.prahar,
           ),
-          SafeArea(
-            bottom: false,
-            child: Align(
-              alignment: AlignmentDirectional.topStart,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Space.xl),
-                child: DefaultTextStyle.merge(
-                  style: TextStyle(color: colors.ink),
-                  child: DiyaLink(label: 'Back', onPressed: onBack),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+          openness: openness,
+        ),
+        BackOverSky(onBack: onBack),
+      ],
+    ),
+  );
 }
 
 class _Words extends StatelessWidget {
