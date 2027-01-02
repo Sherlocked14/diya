@@ -182,6 +182,7 @@ void main() {
       '/days/8',
       '/days/8/verse',
       '/days/4/sit/d04-build',
+      '/pond',
       '/close',
     ]) {
       router.go('/goals');

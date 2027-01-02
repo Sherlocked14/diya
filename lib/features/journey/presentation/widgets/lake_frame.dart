@@ -35,6 +35,9 @@ class LakeFrame {
   /// The part of the drawing that is seen.
   final Rect view;
 
+  /// How far below the top of the picture [y] of the drawing lies.
+  double fromTop(double y) => (y - view.top) * scale;
+
   /// Runs [paint] with the canvas in the drawing's own units.
   void draw(Canvas canvas, VoidCallback paint) {
     canvas

@@ -9,11 +9,13 @@ import 'package:diya/features/goals/presentation/cubits/goals_cubit.dart';
 import 'package:diya/features/goals/presentation/pages/goals_page.dart';
 import 'package:diya/features/journey/presentation/cubits/close_day_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/lotus_cubit.dart';
+import 'package:diya/features/journey/presentation/cubits/pond_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/sitting_times_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/start_cubit.dart';
 import 'package:diya/features/journey/presentation/cubits/today_cubit.dart';
 import 'package:diya/features/journey/presentation/pages/close_day_page.dart';
 import 'package:diya/features/journey/presentation/pages/lotus_page.dart';
+import 'package:diya/features/journey/presentation/pages/pond_page.dart';
 import 'package:diya/features/journey/presentation/pages/start_page.dart';
 import 'package:diya/features/journey/presentation/pages/today_page.dart';
 import 'package:diya/features/plan/presentation/cubits/day_cubit.dart';
@@ -221,6 +223,19 @@ class LotusRoute extends GoRouteData with $LotusRoute {
       bell: getIt(),
       onBack: () => _goBack(context),
     ),
+  );
+}
+
+@TypedGoRoute<PondRoute>(path: '/pond')
+class PondRoute extends GoRouteData with $PondRoute {
+  const new();
+
+  static final GlobalKey<NavigatorState> $parentNavigatorKey = rootNavigatorKey;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => BlocProvider(
+    create: (_) => PondCubit(getIt(), getIt(), getIt()),
+    child: PondPage(onBack: () => _goBack(context)),
   );
 }
 
